@@ -65,7 +65,7 @@ Error codes:
 
 ## 5. Mandatory Scientific Display Rules
 1. **Boundary Label:** Always display predicted power (`W`) and energy (`kWh`) with their unit and explicit label **`GPU components only`** (never label as IT energy or facility energy).
-2. **Error Range Label:** Display `empirical_validation_error.display_text` directly beneath the prediction and label the range **`Empirical validation error range`**. **NEVER** call it a confidence interval, prediction interval, guarantee, or accuracy percentage.
+2. **Error Statistic Label:** Display `empirical_validation_error.display_text` directly beneath the prediction (e.g., `90th-percentile absolute out-of-fold error: 665.51 W`). Explicitly state that this is an **empirical historical error statistic, not a prediction interval or accuracy guarantee**. **NEVER** call it a confidence interval, prediction interval, guarantee, or accuracy percentage.
 3. **Interpolated Input Warnings:** When `input_check.support_status === "supported_with_warnings"`, display all strings in `input_check.warnings`.
 4. **Unsupported Inputs (HTTP 422):** Show `error.code`, `error.message`, and guide the user using `GET /api/v1/model/options`. **NEVER** display a predicted number or error band when validation fails.
 5. **Model Metadata:** Always display `model.version` (e.g., `1.0.0`), `model.model_id`, and `model.region_note` (`Global workload model; not India-trained or India-validated`).

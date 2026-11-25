@@ -52,7 +52,7 @@ Required fields by task:
 - `llm_text_generation`: `hardware`, `task`, `model_size_level` (`1B`, `3B`, `8B`), `batch_size` (`2..32`), `sequence_length` (`1024..4096`), `zero_stage` (`z1`, `z2`, `z3`).
 Response:
 - `prediction`: `{mean_gpu_power_w, boundary: "Sum of 8 GPU board power readings. Excludes CPU, memory, networking, cooling and facility overhead.", gpu_count: 8}`
-- `empirical_validation_error`: `{basis, n_sessions, statistic, scope, lower_w, upper_w, display_text, caveat}`
+- `empirical_validation_error`: `{basis, n_sessions, statistic, scope, lower_w, upper_w, display_text, caveat}` (reports the 90th-percentile absolute out-of-fold error: an empirical historical error statistic, not a prediction interval or accuracy guarantee)
 - `input_check`: `{support_status: "supported | supported_with_warnings", warnings: []}`
 - `model`: `{model_id, version, trained_on, region_note}`
 - `mock`: `false`

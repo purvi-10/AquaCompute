@@ -43,8 +43,8 @@ Invoke-RestMethod -Uri "http://127.0.0.1:8000/api/v1/health" -Method GET | Conve
     "scope": "pooled",
     "lower_w": 1205.974,
     "upper_w": 2536.993,
-    "display_text": "Empirical validation range (90th pct LOSO abs error, pooled, n=32): 1206.0 to 2537.0 W (±665.5 W)",
-    "caveat": "Empirical validation range from leave-one-session-out out-of-fold absolute errors; NOT a confidence interval, prediction interval, or guarantee. Errors for new configurations are expected to be larger."
+    "display_text": "90th-percentile absolute out-of-fold error: 665.51 W (pooled, n=32; centered interval 1206.0 to 2537.0 W) — empirical historical error statistic, not a prediction interval or accuracy guarantee.",
+    "caveat": "90th-percentile absolute out-of-fold error (665.51 W): an empirical historical error statistic from leave-one-session-out validation, NOT a prediction interval, confidence interval, or accuracy guarantee. Errors for new configurations are expected to be larger."
   },
   "input_check": {
     "support_status": "supported",
@@ -168,7 +168,7 @@ Invoke-RestMethod -Uri "http://127.0.0.1:8000/api/v1/health" -Method GET | Conve
 1. **GPU only:** *"This prediction covers the 8 GPU boards only; it is not full IT equipment energy and never feeds into facility PUE or WUE."*
 2. **Not India-trained:** *"The power model is trained globally on H100 and B200 benchmark sessions; Bhubaneswar is used solely as a geographic demonstration point for AWARE water scarcity."*
 3. **32 sessions:** *"Only 32 unique multi-GPU sessions exist in the public benchmark, varied mostly one factor at a time, so unsupported hardware or out-of-range inputs are strictly rejected."*
-4. **Validation range is not a guarantee:** *"The ±665.5 W band is the 90th percentile of historical leave-one-session-out errors, not a confidence interval or SLA guarantee."*
+4. **90th-percentile absolute out-of-fold error is not a guarantee:** *"The 90th-percentile absolute out-of-fold error is 665.51 W — an empirical historical error statistic from leave-one-session-out validation, not a prediction interval or accuracy guarantee."*
 5. **Illustrative water values:** *"Scenario SC004 uses explicitly illustrative demo assumptions so the full pipeline can be demonstrated without inventing real facility data."*
 6. **No Indian infrastructure data:** *"No verified Indian data-centre PUE, WUE, or grid WCF factors exist in the supplied data; real US/Americas scenarios (`SC001`–`SC003`) truthfully report unconfirmed WUE basis and unavailable totals."*
 7. **Mock router:** *"The routing endpoint currently uses an explicit mock adapter (`mock: true`) pending integration with our teammate's router contract."*

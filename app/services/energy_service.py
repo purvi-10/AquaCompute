@@ -62,8 +62,8 @@ def compute_gpu_energy_from_power(
             "lower_kwh": round(lower_kwh, 6),
             "upper_kwh": round(upper_kwh, 6),
             "caveat": (
-                "Scaled from the 90th-percentile leave-one-session-out empirical validation "
-                "range under a steady-power assumption; NOT a confidence interval or guarantee."
+                "Scaled from the 90th-percentile absolute out-of-fold error under a steady-power assumption; "
+                "empirical historical error statistic, NOT a prediction interval or accuracy guarantee."
             ),
         },
         "warnings": warnings,

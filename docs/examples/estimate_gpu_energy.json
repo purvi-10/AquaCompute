@@ -21,7 +21,7 @@
       "empirical_validation_error": {
         "lower_kwh": 4.583464,
         "upper_kwh": 5.914483,
-        "caveat": "Scaled from the 90th-percentile leave-one-session-out empirical validation range under a steady-power assumption; NOT a confidence interval or guarantee."
+        "caveat": "Scaled from the 90th-percentile absolute out-of-fold error under a steady-power assumption; empirical historical error statistic, NOT a prediction interval or accuracy guarantee."
       }
     },
     "power": {
@@ -37,8 +37,8 @@
         "scope": "pooled",
         "lower_w": 4583.464,
         "upper_w": 5914.483,
-        "display_text": "Empirical validation range (90th pct LOSO abs error, pooled, n=32): 4583.5 to 5914.5 W (\u00b1665.5 W)",
-        "caveat": "Empirical validation range from leave-one-session-out out-of-fold absolute errors; NOT a confidence interval, prediction interval, or guarantee. Errors for new configurations are expected to be larger."
+        "display_text": "90th-percentile absolute out-of-fold error: 665.51 W (pooled, n=32; centered interval 4583.5 to 5914.5 W) \u2014 empirical historical error statistic, not a prediction interval or accuracy guarantee.",
+        "caveat": "90th-percentile absolute out-of-fold error (665.51 W): an empirical historical error statistic from leave-one-session-out validation, NOT a prediction interval, confidence interval, or accuracy guarantee. Errors for new configurations are expected to be larger."
       },
       "input_check": {
         "support_status": "supported",
@@ -60,6 +60,6 @@
       "Assumes steady average 8-GPU power over the requested duration.",
       "Requested duration (3600.0 s) exceeds the 900 s (15-minute) observed training session window; steady-power extrapolation beyond 900 s is unverified."
     ],
-    "request_id": "6d2d37c2-a5ad-4dfa-8629-d5782d8ffc19"
+    "request_id": "2a9f1d5c-6d41-4d33-9d24-a37513d8d56f"
   }
 }

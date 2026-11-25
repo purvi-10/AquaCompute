@@ -53,6 +53,39 @@ def _to_float_or_none(val: Any) -> float | None:
         return None
 
 
+def _to_non_negative_cf(val: Any, context: str) -> float | None:
+    """Parse an AWARE characterization factor and reject negative values."""
+    f = _to_float_or_none(val)
+    if f is not None and f < 0.0:
+        raise ValueError(f"Negative AWARE characterization factor ({f}) is invalid in {context}.")
+    return f
+
+
+def _parse_bool_flag(val: Any) -> bool:
+    """Parse boolean flag robustly across Python bools, strings ('True'/'False'), and NaN/blank."""
+    if val is None:
+        return False
+    try:
+        if pd.isna(val):
+            return False
+    except Exception:
+        pass
+    if isinstance(val, (bool, np.bool_)):
+        return bool(val)
+    if isinstance(val, (int, float, np.integer, np.floating)):
+        if val in (0, 1):
+            return bool(int(val))
+        raise ValueError(f"Invalid numeric boolean flag value: {val!r}")
+    if isinstance(val, str):
+        norm = val.strip().lower()
+        if norm in ("true", "1", "yes"):
+            return True
+        if norm in ("false", "0", "no", ""):
+            return False
+        raise ValueError(f"Invalid string boolean flag value: {val!r}")
+    raise ValueError(f"Unsupported boolean flag type {type(val).__name__}: {val!r}")
+
+
 def _select_gpkg_layer(gpkg_path: Path) -> str:
     layers = pyogrio.list_layers(gpkg_path)
     for name, geom_type in layers:
@@ -112,13 +145,15 @@ def load_aware_data(
             for _, row in ndf.iterrows():
                 bid = int(row["Basin_ID"])
                 rec: dict[str, Any] = {
-                    "annual_unspecified": _to_float_or_none(row.get("annual_unspecified")),
-                    "annual_unspecified_is_arithm_mean": bool(
+                    "annual_unspecified": _to_non_negative_cf(
+                        row.get("annual_unspecified"), f"native basin {bid} annual_unspecified"
+                    ),
+                    "annual_unspecified_is_arithm_mean": _parse_bool_flag(
                         row.get("annual_unspecified_is_arithm_mean", False)
                     ),
                 }
                 for mname in MONTH_NAMES:
-                    rec[mname] = _to_float_or_none(row.get(mname))
+                    rec[mname] = _to_non_negative_cf(row.get(mname), f"native basin {bid} {mname}")
                 native_cf_by_basin[bid] = rec
         except Exception as exc:
             reason = f"Failed to load AWARE Native workbook: {exc}"
@@ -126,15 +161,26 @@ def load_aware_data(
             return LoadedAwareData(available=False, error_reason=reason)
     else:
         # Synthetic GeoPackage-only test mode: extract CF_* attributes directly from GPKG
-        for idx_pos, bid in enumerate(basin_ids):
-            row = gdf.iloc[idx_pos]
-            rec = {
-                "annual_unspecified": _to_float_or_none(row.get("CF_annual_unspecified")),
-                "annual_unspecified_is_arithm_mean": False,
-            }
-            for mname in MONTH_NAMES:
-                rec[mname] = _to_float_or_none(row.get(f"CF_{mname}"))
-            native_cf_by_basin[int(bid)] = rec
+        try:
+            for idx_pos, bid in enumerate(basin_ids):
+                row = gdf.iloc[idx_pos]
+                rec = {
+                    "annual_unspecified": _to_non_negative_cf(
+                        row.get("CF_annual_unspecified"), f"gpkg basin {int(bid)} CF_annual_unspecified"
+                    ),
+                    "annual_unspecified_is_arithm_mean": _parse_bool_flag(
+                        row.get("annual_unspecified_is_arithm_mean", False)
+                    ),
+                }
+                for mname in MONTH_NAMES:
+                    rec[mname] = _to_non_negative_cf(
+                        row.get(f"CF_{mname}"), f"gpkg basin {int(bid)} CF_{mname}"
+                    )
+                native_cf_by_basin[int(bid)] = rec
+        except Exception as exc:
+            reason = f"Failed to parse AWARE GeoPackage CF attributes: {exc}"
+            logger.error("AWARE module unavailable: %s", reason)
+            return LoadedAwareData(available=False, error_reason=reason)
 
     # Load Subnational workbook (optional fallback table)
     subnational_cf_by_key: dict[tuple[str, str], dict[str, Any]] = {}
@@ -148,9 +194,15 @@ def load_aware_data(
             for _, row in sdf.iterrows():
                 country = str(row["country"]).strip()
                 region = str(row["1st_order_admin_region"]).strip()
-                rec = {"Annual": _to_float_or_none(row.get("Annual"))}
+                rec = {
+                    "Annual": _to_non_negative_cf(
+                        row.get("Annual"), f"subnational ({country}, {region}) Annual"
+                    )
+                }
                 for mname in MONTH_NAMES:
-                    rec[mname] = _to_float_or_none(row.get(mname))
+                    rec[mname] = _to_non_negative_cf(
+                        row.get(mname), f"subnational ({country}, {region}) {mname}"
+                    )
                 subnational_cf_by_key[(country, region)] = rec
         except Exception as exc:
             reason = f"Failed to load AWARE Subnational workbook: {exc}"
@@ -279,6 +331,11 @@ class AwareService:
                     "reason": f"NOT_DEFINED_CF: AWARE factor is NotDefined for ({key[0]}, {key[1]}, {period}).",
                     "warnings": warnings,
                 }
+            if float(cf_val) < 0.0:
+                raise ValidationDomainError(
+                    "VALIDATION_ERROR",
+                    f"Negative AWARE CF ({cf_val}) is invalid for ({key[0]}, {key[1]}, {period}).",
+                )
             return {
                 "status": "matched",
                 "resolution": "subnational_fallback",
@@ -299,11 +356,21 @@ class AwareService:
         x_proj, y_proj = data.transformer.transform(lon, lat)
         pt = Point(x_proj, y_proj)
 
-        cand_indices = data.tree.query(pt)
+        cand_items = data.tree.query(pt)
         geoms = data.gdf.geometry.values
         matched_basins: list[int] = []
-        for idx in cand_indices:
-            if geoms[idx].covers(pt):
+        for item in cand_items:
+            # Shapely >= 2.0 returns integer indices; support geometry-object fallback defensively.
+            if isinstance(item, (int, np.integer)):
+                idx = int(item)
+                geom = geoms[idx]
+            else:
+                matches_idx = [i for i, g in enumerate(geoms) if g is item or g.equals(item)]
+                if not matches_idx:
+                    continue
+                idx = matches_idx[0]
+                geom = item
+            if geom.covers(pt):
                 matched_basins.append(int(data.basin_ids[idx]))
 
         distinct_basins = sorted(set(matched_basins))
@@ -362,6 +429,12 @@ class AwareService:
                 "reason": "NULL_CF_POLYGON",
                 "warnings": warnings,
             }
+
+        if float(cf_val) < 0.0:
+            raise ValidationDomainError(
+                "VALIDATION_ERROR",
+                f"Negative AWARE CF ({cf_val}) is invalid for basin_id={basin_id} ({period}).",
+            )
 
         return {
             "status": "matched",

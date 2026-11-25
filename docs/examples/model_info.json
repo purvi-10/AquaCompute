@@ -12,8 +12,8 @@
       "trained on unique Node sessions from two GPU types; not India-trained or India-validated; predicts GPU components only",
       "small sample size (32 unique sessions) with one-factor-at-a-time coverage; multi-factor interactions are sparsely observed",
       "sessions observed in 15-minute (~900 s) windows; longer runs assume steady-state average power",
-      "empirical validation error range is an out-of-fold percentile spread, not a confidence interval or accuracy guarantee"
+      "90th-percentile absolute out-of-fold error is an empirical historical error statistic, not a prediction interval or accuracy guarantee"
     ],
-    "request_id": "50d2b4c5-b05a-428f-a6c6-28bbd622e974"
+    "request_id": "cabdbc00-b9b6-4338-b42f-7f2fde3422fe"
   }
 }

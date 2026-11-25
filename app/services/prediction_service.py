@@ -72,8 +72,9 @@ class PredictionService:
         lower_w = max(0.0, mean_power_w - err_w)
         upper_w = mean_power_w + err_w
         display_text = (
-            f"Empirical validation range ({band['percentile']}th pct LOSO abs error, "
-            f"{scope}, n={n_sessions}): {lower_w:.1f} to {upper_w:.1f} W (±{err_w:.1f} W)"
+            f"{band['percentile']}th-percentile absolute out-of-fold error: {err_w:.2f} W "
+            f"({scope}, n={n_sessions}; centered interval {lower_w:.1f} to {upper_w:.1f} W) — "
+            "empirical historical error statistic, not a prediction interval or accuracy guarantee."
         )
 
         return {

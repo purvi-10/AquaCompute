@@ -6,15 +6,17 @@ import math
 from pathlib import Path
 
 import geopandas as gpd
+import numpy as np
 import pandas as pd
 import pyogrio
 import pytest
+import shapely
 from pyproj import Transformer
 from shapely.geometry import Polygon
 
 from app.config import get_settings
 from app.errors import ValidationDomainError
-from app.services.aware_service import AwareService, load_aware_data
+from app.services.aware_service import AwareService, _parse_bool_flag, load_aware_data
 
 
 def _build_synthetic_3857_gpkg(tmp_path: Path) -> Path:
@@ -167,3 +169,115 @@ def test_real_aware_bhubaneswar_and_subnational_fallback() -> None:
     assert odisha["resolution"] == "subnational_fallback"
     assert odisha["basin_id"] is None
     assert math.isclose(odisha["cf"]["value"], 25.13637, rel_tol=1e-4)
+
+
+def test_arithm_mean_flag_parsing_blank_text_and_bool(tmp_path: Path) -> None:
+    # Direct helper checks
+    assert _parse_bool_flag(None) is False
+    assert _parse_bool_flag(float("nan")) is False
+    assert _parse_bool_flag("") is False
+    assert _parse_bool_flag("   ") is False
+    assert _parse_bool_flag("False") is False
+    assert _parse_bool_flag("false") is False
+    assert _parse_bool_flag(False) is False
+    assert _parse_bool_flag("True") is True
+    assert _parse_bool_flag("true") is True
+    assert _parse_bool_flag(True) is True
+
+    # End-to-end Excel workbook parsing with blank, "False", and "True"
+    tr = Transformer.from_crs("EPSG:4326", "EPSG:3857", always_xy=True)
+
+    def box_3857(lon1, lat1, lon2, lat2):
+        pts = [tr.transform(x, y) for x, y in [(lon1, lat1), (lon2, lat1), (lon2, lat2), (lon1, lat2), (lon1, lat1)]]
+        return Polygon(pts)
+
+    gdf = gpd.GeoDataFrame(
+        {"Basin_ID": [201, 202, 203]},
+        geometry=[box_3857(0, 0, 2, 2), box_3857(4, 0, 6, 2), box_3857(8, 0, 10, 2)],
+        crs="EPSG:3857",
+    )
+    gpkg = tmp_path / "flags.gpkg"
+    gdf.to_file(gpkg, layer="syn", driver="GPKG")
+
+    wb_path = tmp_path / "native.xlsx"
+    pd.DataFrame(
+        {
+            "Basin_ID": [201, 202, 203],
+            "annual_unspecified": [3.0, 4.0, 5.0],
+            "annual_unspecified_is_arithm_mean": [None, "False", "True"],
+        }
+    ).to_excel(wb_path, sheet_name="native_CFs", index=False)
+
+    data = load_aware_data(gpkg, native_xlsx_path=wb_path)
+    assert data.available
+    svc = AwareService(data)
+
+    r_blank = svc.lookup(latitude=1.0, longitude=1.0)
+    assert r_blank["status"] == "matched"
+    assert not any("arithmetic average" in w for w in r_blank["warnings"])
+
+    r_false = svc.lookup(latitude=1.0, longitude=5.0)
+    assert r_false["status"] == "matched"
+    assert not any("arithmetic average" in w for w in r_false["warnings"])
+
+    r_true = svc.lookup(latitude=1.0, longitude=9.0)
+    assert r_true["status"] == "matched"
+    assert any("arithmetic average" in w for w in r_true["warnings"])
+
+
+def test_negative_cf_rejected_at_load_and_runtime(tmp_path: Path) -> None:
+    tr = Transformer.from_crs("EPSG:4326", "EPSG:3857", always_xy=True)
+    pts = [tr.transform(x, y) for x, y in [(0, 0), (5, 0), (5, 5), (0, 5), (0, 0)]]
+
+    # 1. Negative CF in GeoPackage rejected at load
+    gdf_neg = gpd.GeoDataFrame(
+        {"Basin_ID": [301], "CF_annual_unspecified": [-1.5]},
+        geometry=[Polygon(pts)],
+        crs="EPSG:3857",
+    )
+    gpkg_neg = tmp_path / "neg.gpkg"
+    gdf_neg.to_file(gpkg_neg, layer="syn", driver="GPKG")
+    bad_load = load_aware_data(gpkg_neg)
+    assert not bad_load.available
+    assert "Negative AWARE" in (bad_load.error_reason or "")
+
+    # 2. Negative CF in Native workbook rejected at load
+    gdf_ok = gpd.GeoDataFrame({"Basin_ID": [301]}, geometry=[Polygon(pts)], crs="EPSG:3857")
+    gpkg_ok = tmp_path / "ok.gpkg"
+    gdf_ok.to_file(gpkg_ok, layer="syn", driver="GPKG")
+    wb_neg = tmp_path / "neg_native.xlsx"
+    pd.DataFrame({"Basin_ID": [301], "annual_unspecified": [-0.5]}).to_excel(
+        wb_neg, sheet_name="native_CFs", index=False
+    )
+    bad_wb = load_aware_data(gpkg_ok, native_xlsx_path=wb_neg)
+    assert not bad_wb.available
+    assert "Negative AWARE" in (bad_wb.error_reason or "")
+
+    # 3. Runtime guard if negative CF is injected directly
+    good = load_aware_data(_build_synthetic_3857_gpkg(tmp_path))
+    good.native_cf_by_basin[101]["annual_unspecified"] = -2.0
+    svc = AwareService(good)
+    with pytest.raises(ValidationDomainError) as exc:
+        svc.lookup(latitude=5.0, longitude=5.0)
+    assert exc.value.code == "VALIDATION_ERROR"
+
+
+def test_shapely_strtree_integer_index_compatibility(tmp_path: Path) -> None:
+    major = int(shapely.__version__.split(".")[0])
+    assert major >= 2
+    gpkg_path = _build_synthetic_3857_gpkg(tmp_path)
+    data = load_aware_data(gpkg_path)
+    assert data.tree is not None
+    # Verify STRtree.query returns integer indices on installed Shapely
+    tr = Transformer.from_crs("EPSG:4326", "EPSG:3857", always_xy=True)
+    x, y = tr.transform(5.0, 5.0)
+    from shapely.geometry import Point
+
+    q = data.tree.query(Point(x, y))
+    assert len(q) >= 1
+    assert isinstance(q[0], (int, np.integer))
+
+    svc = AwareService(data)
+    res = svc.lookup(latitude=5.0, longitude=5.0)
+    assert res["status"] == "matched"
+    assert res["basin_id"] == 101

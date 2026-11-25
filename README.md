@@ -86,6 +86,6 @@ OpenAPI Swagger UI: `http://127.0.0.1:8000/docs`
 ## Key Scientific Limitations
 1. **Global workload model, not India-trained/validated:** Trained on 32 unique 8-GPU `Node_Dataset` sessions (`H100`, `B200`); India/Odisha (Bhubaneswar `20.296, 85.825`) is an AWARE water-scarcity demonstration point only.
 2. **GPU-component power/energy only:** Excludes CPU, memory, networking, storage, cooling, and facility overhead.
-3. **Empirical validation range is not a guarantee:** 90th-percentile LOSO out-of-fold absolute error (`±665.5 W`) is historical spread, not a confidence/prediction interval.
+3. **90th-percentile absolute out-of-fold error is not a guarantee:** The 90th-percentile absolute out-of-fold error (`665.51 W`) is an empirical historical error statistic, not a prediction interval or accuracy guarantee.
 4. **No verified Indian infrastructure factors:** `SC001`–`SC003` are Americas/US Microsoft factors with unconfirmed WUE basis and null WCF; `SC004` is explicitly illustrative.
 5. **Mock router:** `POST /api/v1/router/route` runs `MockRouterClient` until teammate contract `docs/router_interface.md` is supplied.

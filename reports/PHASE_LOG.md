@@ -238,3 +238,23 @@ Checklist of phases:
   - Final verification run on `tests/` and `git status` / `git log` executed at Phase 10 close.
 - **Known issues and blockers:** Real router and frontend teammate integrations remain outside this repo until teammate contracts/code are connected (`AQUACOMPUTE_ROUTER_MODE=mock`).
 - **Next phase:** None (MVP complete).
+
+---
+
+## Final Scientific Validation and Correction Audit
+- **Status:** COMPLETE
+- **Files created or modified:**
+  - `ml/training/train.py`, `reports/phase3_model_evaluation.md`, `reports/model_card.md`, `reports/FINAL_REPORT.md`
+  - `app/services/prediction_service.py`, `app/services/energy_service.py`, `app/services/aware_service.py`
+  - `README.md`, `docs/DEMO_SCRIPT.md`, `docs/frontend_integration.md`, `docs/api_contract.md`, `docs/examples/*.json`
+  - `tests/unit/test_phase6_aware.py`, `reports/PHASE_LOG.md`
+- **Work completed:**
+  - **ML Model-Selection & Bootstrap Audit:** Verified paired session-level bootstrap MAE differences against `gradient_boosting` (`ridge` vs `gradient_boosting`: `+205.67 W` [95% CI: `72.63, 352.46`]; `random_forest` vs `gradient_boosting`: `+230.27 W` [95% CI: `112.24, 384.69]`). Because both 95% CIs have strictly positive lower bounds (`ci_low > 0`), both simpler candidates are clearly worse than `gradient_boosting`; `gradient_boosting` remains selected under the pre-declared rule without altering OOF predictions. Documented percentile bootstrap limitations (finite-sample bias on `R²` at `n=32`, evidenced by `global_mean` point estimate `-0.065557` vs `ci_high = -0.065607`, and fold-overlap non-independence).
+  - **Error-Band Terminology:** Replaced `"±665.51 W validation error band"` / `"±665.5 W"` wording across `prediction_service.py`, `energy_service.py`, `train.py`, `model_card.md`, `FINAL_REPORT.md`, `README.md`, `DEMO_SCRIPT.md`, `frontend_integration.md`, `api_contract.md`, and regenerated `docs/examples/*.json` with `"90th-percentile absolute out-of-fold error: 665.51 W"` and explicit wording that it is an empirical historical error statistic, not a prediction interval or accuracy guarantee.
+  - **AWARE Service Hardening:** Added `_parse_bool_flag` (handles bool, `"True"`/`"False"`, `NaN`/blank cleanly), `_to_non_negative_cf` + runtime negative-CF rejection, and defensive Shapely `>= 2.0` `STRtree` integer-index compatibility handling (`shapely==2.2.0` pinned).
+  - **Regression Tests:** Added 3 targeted tests in `tests/unit/test_phase6_aware.py` covering blank/`"False"`/`"True"` arithmetic-mean flags, negative CF rejection at load and runtime, and Shapely `STRtree` integer-index compatibility alongside existing Bhubaneswar, characterization, and missing-CF tests.
+- **Tests executed & actual results:**
+  - `AquaCompute\.venv\Scripts\python.exe AquaCompute\scripts\rebuild_pipeline.py`: exited 0 (`24.45 s`).
+  - `AquaCompute\.venv\Scripts\python.exe AquaCompute\scripts\generate_examples.py`: exited 0 (`11` real API example files regenerated).
+  - `AquaCompute\.venv\Scripts\python.exe -m pytest AquaCompute\tests -v`: **56 passed, 0 failed, 0 skipped** (`22.57 s`).
+- **Known issues and blockers:** Router teammate contract (`docs/router_interface.md`) and frontend integration remain external/pending (`AQUACOMPUTE_ROUTER_MODE=mock`).

@@ -13,16 +13,18 @@
 - **Out-of-Scope:** Predicting full IT or facility energy, predicting on consumer/unseen GPUs (e.g. RTX 3060, A100), or claiming India-validated workload accuracy.
 
 ## Quantitative Evaluation (Leave-One-Session-Out CV, 32 Folds)
-| Model | Pooled MAE (W) [95% CI] | RMSE (W) [95% CI] | MAPE (%) | R² |
-|---|---|---|---|---|
-| `global_mean` | 1153.67 [930.83, 1383.51] | 1317.27 | 40.54 | -0.0656 |
-| `group_mean` | 778.45 [601.92, 964.57] | 940.84 | 24.52 | 0.4564 |
-| `ridge` | 487.29 [318.35, 678.54] | 711.82 | 14.29 | 0.6888 |
-| `random_forest` | 511.89 [331.16, 727.90] | 766.65 | 16.99 | 0.6391 |
-| **`gradient_boosting`** | **281.62 [185.29, 385.46]** | **404.34 [264.65, 535.02]** | **9.58 [6.20, 13.29]** | **0.8996 [0.8039, 0.9550]** |
+| Model | Pooled MAE (W) [95% CI] | RMSE (W) [95% CI] | MAPE (%) [95% CI] | R² [95% CI] | Paired Diff vs `group_mean` (W) [95% CI] | Paired Diff vs `gradient_boosting` (W) [95% CI] |
+|---|---|---|---|---|---|---|
+| `global_mean` | 1153.67 [930.83, 1383.51] | 1317.27 [1099.37, 1527.02] | 40.54 [29.11, 53.08] | -0.0656 [-0.2567, -0.0656] | +375.22 [81.95, 674.56] | +872.05 [637.26, 1112.74] |
+| `group_mean` | 778.45 [601.92, 964.57] | 940.84 [708.02, 1142.93] | 24.52 [18.33, 31.63] | 0.4564 [0.0189, 0.7051] | 0.00 [0.00, 0.00] | +496.83 [371.90, 622.50] |
+| `ridge` | 487.29 [318.35, 678.54] | 711.82 [435.47, 954.55] | 14.29 [8.87, 21.43] | 0.6888 [0.3533, 0.8774] | -291.16 [-406.19, -179.31] | +205.67 [72.63, 352.46] |
+| `random_forest` | 511.89 [331.16, 727.90] | 766.65 [421.42, 1049.06] | 16.99 [10.39, 25.25] | 0.6391 [0.2380, 0.8887] | -266.56 [-381.77, -161.84] | +230.27 [112.24, 384.69] |
+| **`gradient_boosting`** | **281.62 [185.29, 385.46]** | **404.34 [264.65, 535.02]** | **9.58 [6.20, 13.29]** | **0.8996 [0.8039, 0.9550]** | **-496.83 [-622.50, -371.90]** | **0.00 [0.00, 0.00]** |
 
-- **By Hardware (`gradient_boosting`):** `H100` MAE `232.83 W` (p90 `598.69 W`), `B200` MAE `330.40 W` (p90 `729.32 W`).
-- **Empirical Validation Error Band:** Pooled 90th-percentile LOSO absolute error = **±665.51 W** (`diff_ratio` = 0.196 < 0.25).
+- **Selection Audit (Pre-Declared Rule):** Both `ridge` (`+205.67 W`, 95% CI `[72.63, 352.46]`) and `random_forest` (`+230.27 W`, 95% CI `[112.24, 384.69]`) have strictly positive paired bootstrap CI lower bounds against `gradient_boosting` (`ci_low > 0`), so both simpler candidates are clearly worse than `gradient_boosting`. Therefore, `gradient_boosting` remains selected under the pre-declared rule.
+- **Bootstrap Limitations:** Percentile bootstrap (`2,000` session resamples, seed `42`, no BCa correction) can exhibit finite-sample bias on nonlinear ratio metrics like `R²` at `n=32` (observed in `global_mean`, where point estimate `-0.065557` sits slightly above `ci_high = -0.065607`), and treats LOSO OOF pairs as independent despite overlapping training folds.
+- **By Hardware (`gradient_boosting`):** `H100` MAE `232.83 W` (`90th-percentile abs error: 598.69 W`), `B200` MAE `330.40 W` (`90th-percentile abs error: 729.32 W`).
+- **Empirical Historical Error Statistic:** 90th-percentile absolute out-of-fold error: **665.51 W** (`pooled` scope, `diff_ratio = 0.196 < 0.25`). This is an empirical historical error statistic, NOT a prediction interval or accuracy guarantee.
 - **Stress Tests:** Leave-One-Hardware-Out MAE is `941.66 W` (`H100` held out) / `964.96 W` (`B200` held out); Leave-One-Factor-Level-Out MAE reaches `1677–2214 W` on held-out LLM sizes/batch sizes.
 
 ## Limitations & Ethical/Scientific Cautions

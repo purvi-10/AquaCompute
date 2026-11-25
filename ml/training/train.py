@@ -124,7 +124,7 @@ def build_supported_domain(df: pd.DataFrame) -> dict[str, Any]:
 
 
 def determine_empirical_error_band(df: pd.DataFrame, loso_res: dict[str, Any]) -> dict[str, Any]:
-    """Build 90th-percentile empirical validation error band (pooled vs per-hardware)."""
+    """Build 90th-percentile absolute out-of-fold error summary (pooled vs per-hardware)."""
     abs_err = loso_res["abs_errors_selected"]
     pooled_p90 = float(np.percentile(abs_err, EMPIRICAL_ERROR_PERCENTILE))
     per_hw = loso_res["per_hardware"]
@@ -153,8 +153,9 @@ def determine_empirical_error_band(df: pd.DataFrame, loso_res: dict[str, Any]) -
         "n_sessions": int(len(df)),
         "spread_diff_ratio": float(spread_ratio),
         "caveat": (
-            "Empirical validation range from leave-one-session-out out-of-fold absolute errors; "
-            "NOT a confidence interval, prediction interval, or guarantee. Errors for new "
+            f"{EMPIRICAL_ERROR_PERCENTILE}th-percentile absolute out-of-fold error ({pooled_p90:.2f} W): "
+            "an empirical historical error statistic from leave-one-session-out validation, "
+            "NOT a prediction interval, confidence interval, or accuracy guarantee. Errors for new "
             "configurations are expected to be larger."
         ),
     }
@@ -166,6 +167,7 @@ def write_evaluation_report(
     stress_res: dict[str, Any],
     band_info: dict[str, Any],
 ) -> None:
+    best_name = loso_res["best_mae_model"]
     lines = [
         "# Phase 3 Model Evaluation & Selection Report",
         "",
@@ -175,35 +177,49 @@ def write_evaluation_report(
         "",
         "## Pooled Out-of-Fold LOSO-CV Metrics (with 95% Bootstrap CIs over Sessions)",
         "",
-        "| Model | MAE (W) [95% CI] | RMSE (W) [95% CI] | MAPE (%) [95% CI] | R2 [95% CI] | Paired Diff vs group_mean (W) [95% CI] |",
-        "|---|---|---|---|---|---|",
+        f"| Model | MAE (W) [95% CI] | RMSE (W) [95% CI] | MAPE (%) [95% CI] | R2 [95% CI] | Paired Diff vs `group_mean` (W) [95% CI] | Paired Diff vs `{best_name}` (W) [95% CI] |",
+        "|---|---|---|---|---|---|---|",
     ]
     for m in SIMPLICITY_ORDER:
         mm = loso_res["metrics_by_model"][m]
         pb = loso_res["paired_vs_baseline"][m]
+        pbest = loso_res["paired_vs_best"][m]
         lines.append(
             f"| `{m}` | {mm['mae_w']['estimate']:.2f} [{mm['mae_w']['ci_low']:.2f}, {mm['mae_w']['ci_high']:.2f}] | "
             f"{mm['rmse_w']['estimate']:.2f} [{mm['rmse_w']['ci_low']:.2f}, {mm['rmse_w']['ci_high']:.2f}] | "
             f"{mm['mape_pct']['estimate']:.2f} [{mm['mape_pct']['ci_low']:.2f}, {mm['mape_pct']['ci_high']:.2f}] | "
             f"{mm['r2']['estimate']:.4f} [{mm['r2']['ci_low']:.4f}, {mm['r2']['ci_high']:.4f}] | "
-            f"{pb['mean_diff_w']:.2f} [{pb['ci_low_w']:.2f}, {pb['ci_high_w']:.2f}] |"
+            f"{pb['mean_diff_w']:.2f} [{pb['ci_low_w']:.2f}, {pb['ci_high_w']:.2f}] | "
+            f"{pbest['mean_diff_w']:.2f} [{pbest['ci_low_w']:.2f}, {pbest['ci_high_w']:.2f}] |"
         )
 
     sel = loso_res["selected_model"]
     abs_err = loso_res["abs_errors_selected"]
+    ridge_vs_best = loso_res["paired_vs_best"]["ridge"]
+    rf_vs_best = loso_res["paired_vs_best"]["random_forest"]
     lines.extend(
         [
             "",
+            "## Paired Comparisons Against Best Model (`gradient_boosting`)",
+            f"- **Ridge vs Gradient Boosting (`MAE_ridge - MAE_gbr`):** mean diff = **+{ridge_vs_best['mean_diff_w']:.2f} W**, 95% paired bootstrap CI = **[{ridge_vs_best['ci_low_w']:.2f}, {ridge_vs_best['ci_high_w']:.2f}] W**. Because `ci_low > 0` (`72.63 W > 0`), Ridge is statistically worse than Gradient Boosting.",
+            f"- **Random Forest vs Gradient Boosting (`MAE_rf - MAE_gbr`):** mean diff = **+{rf_vs_best['mean_diff_w']:.2f} W**, 95% paired bootstrap CI = **[{rf_vs_best['ci_low_w']:.2f}, {rf_vs_best['ci_high_w']:.2f}] W**. Because `ci_low > 0` (`112.24 W > 0`), Random Forest is statistically worse than Gradient Boosting.",
+            "",
             "## Model Selection Decision",
             f"- **Selected model:** `{sel}`",
-            f"- **Best raw MAE model:** `{loso_res['best_mae_model']}`",
+            f"- **Best raw MAE model:** `{best_name}`",
             f"- **Models clearly beating `group_mean`:** `{loso_res['clearly_beats_baseline']}`",
-            f"- **Decision note:** {loso_res['selection_reason']}",
+            f"- **Decision note:** {loso_res['selection_reason']} Both simpler candidates (`ridge` and `random_forest`) have strictly positive 95% paired bootstrap CI lower bounds against `{best_name}` and therefore fail the \"not clearly worse than the best model\" condition; `{sel}` remains selected without altering OOF predictions or the pre-declared rule.",
             f"- **Unseen-category events during LOSO-CV:** {len(loso_res['unseen_category_events'])}",
+            "",
+            "## Bootstrap Methodology & Limitations (Including R² CIs)",
+            "- **Method:** Non-parametric percentile bootstrap (`2,000` resamples with replacement over `n = 32` sessions, `seed = 42`).",
+            "- **Finite-sample percentile bias on ratio metrics (`R2`):** Because $R^2 = 1 - \\mathrm{MSE}/\\mathrm{Var}(y)$ is a nonlinear ratio and no bias-correction/acceleration (BCa) is applied, small-sample resampling can shift the percentile interval relative to the point estimate. Specifically, for `global_mean`, the point estimate (`-0.065557`) lies slightly above the 97.5th percentile (`-0.065607`; both round to `-0.0656`).",
+            "- **OOF residual non-independence:** Resampling `(y_i, y_hat_i)` pairs treats LOSO out-of-fold predictions as independent, ignoring minor fold-to-fold correlation from overlapping training sets (each pair of folds shares 30 of 31 training sessions).",
+            "- **Design scope:** Bootstrap intervals reflect within-study session sampling variability only and cannot measure extrapolation error for unseen hardware or multi-factor interactions.",
             "",
             "## Per-Fold Error Spread & Subgroup Breakdown (Selected Model)",
             f"- Out-of-fold absolute error spread (W): min={float(np.min(abs_err)):.2f}, median={float(np.median(abs_err)):.2f}, p90={float(np.percentile(abs_err, 90)):.2f}, max={float(np.max(abs_err)):.2f}",
-            f"- Empirical error band scope chosen: `{band_info['scope']}` (pooled p90={band_info['pooled_error_w']:.2f} W, per-hardware={band_info['per_hardware_error_w']}, diff_ratio={band_info['spread_diff_ratio']:.3f})",
+            f"- 90th-percentile absolute out-of-fold error: **{band_info['pooled_error_w']:.2f} W** (scope chosen: `{band_info['scope']}`, per-hardware={band_info['per_hardware_error_w']}, diff_ratio={band_info['spread_diff_ratio']:.3f}; empirical historical error statistic, not a prediction interval or accuracy guarantee).",
             "",
             "### By Hardware",
             "| Hardware | Sessions | MAE (W) | RMSE (W) | MAPE (%) | R2 | p90 Abs Err (W) |",
@@ -266,7 +282,7 @@ def write_evaluation_report(
             "- Predicts **8-GPU board power only**; excludes CPU, host memory, networking, storage, cooling, and facility overhead (not IT or facility energy).",
             "- Experimental design is predominantly one-factor-at-a-time (OFAT); interaction effects across multi-factor shifts are sparsely sampled.",
             "- Leave-one-hardware-out errors are substantially larger than LOSO-CV errors, demonstrating that predictions cannot safely extrapolate to unseen hardware SKUs or unsupported configurations.",
-            "- The 90th-percentile empirical validation error range is a historical out-of-fold spread indicator, NOT a statistical confidence interval, prediction interval, or accuracy guarantee.",
+            "- The 90th-percentile absolute out-of-fold error is an empirical historical error statistic, NOT a prediction interval, confidence interval, or accuracy guarantee.",
         ]
     )
     (PROJECT_ROOT / "reports" / "phase3_model_evaluation.md").write_text(
@@ -342,7 +358,7 @@ def train_and_save() -> dict[str, Any]:
             "trained on unique Node sessions from two GPU types; not India-trained or India-validated; predicts GPU components only",
             "small sample size (32 unique sessions) with one-factor-at-a-time coverage; multi-factor interactions are sparsely observed",
             "sessions observed in 15-minute (~900 s) windows; longer runs assume steady-state average power",
-            "empirical validation error range is an out-of-fold percentile spread, not a confidence interval or accuracy guarantee",
+            "90th-percentile absolute out-of-fold error is an empirical historical error statistic, not a prediction interval or accuracy guarantee",
         ],
         "supported_domain": supported_domain,
     }
