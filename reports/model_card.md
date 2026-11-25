@@ -21,8 +21,12 @@
 | `random_forest` | 511.89 [331.16, 727.90] | 766.65 [421.42, 1049.06] | 16.99 [10.39, 25.25] | 0.6391 [0.2380, 0.8887] | -266.56 [-381.77, -161.84] | +230.27 [112.24, 384.69] |
 | **`gradient_boosting`** | **281.62 [185.29, 385.46]** | **404.34 [264.65, 535.02]** | **9.58 [6.20, 13.29]** | **0.8996 [0.8039, 0.9550]** | **-496.83 [-622.50, -371.90]** | **0.00 [0.00, 0.00]** |
 
-- **Selection Audit (Pre-Declared Rule):** Both `ridge` (`+205.67 W`, 95% CI `[72.63, 352.46]`) and `random_forest` (`+230.27 W`, 95% CI `[112.24, 384.69]`) have strictly positive paired bootstrap CI lower bounds against `gradient_boosting` (`ci_low > 0`), so both simpler candidates are clearly worse than `gradient_boosting`. Therefore, `gradient_boosting` remains selected under the pre-declared rule.
-- **Bootstrap Limitations:** Percentile bootstrap (`2,000` session resamples, seed `42`, no BCa correction) can exhibit finite-sample bias on nonlinear ratio metrics like `R²` at `n=32` (observed in `global_mean`, where point estimate `-0.065557` sits slightly above `ci_high = -0.065607`), and treats LOSO OOF pairs as independent despite overlapping training folds.
+- **Selection Audit (Pre-Declared Rule):**
+  - Ridge vs Gradient Boosting: `+205.67 W` (95% CI: `[72.63, 352.46] W`) — **clearly worse**
+  - Random Forest vs Gradient Boosting: `+230.27 W` (95% CI: `[112.24, 384.69] W`) — **clearly worse**
+  - Group Mean vs Gradient Boosting: `+496.83 W` (95% CI: `[371.90, 622.50] W`) — **clearly worse**
+  - Because all simpler candidates have `ci_low > 0`, none qualifies as "not clearly worse than the best model" under the pre-declared rule; `gradient_boosting` remains selected.
+- **Bootstrap Limitations:** The bootstrap resamples the 32 **fixed** OOF predictions without retraining models, so intervals are **conditional on the generated OOF predictions** and do not capture all training-sample variability. Treating 32 predominantly **one-factor-at-a-time (OFAT)** sessions as exchangeable bootstrap units is an approximation; multiple paired comparisons are **unadjusted for multiplicity**; percentile bootstrap on `R²` at `n=32` shows slight finite-sample bias (`global_mean` point estimate `-0.065557` vs `ci_high = -0.065607`). These intervals are **NOT universal generalisation guarantees**.
 - **By Hardware (`gradient_boosting`):** `H100` MAE `232.83 W` (`90th-percentile abs error: 598.69 W`), `B200` MAE `330.40 W` (`90th-percentile abs error: 729.32 W`).
 - **Empirical Historical Error Statistic:** 90th-percentile absolute out-of-fold error: **665.51 W** (`pooled` scope, `diff_ratio = 0.196 < 0.25`). This is an empirical historical error statistic, NOT a prediction interval or accuracy guarantee.
 - **Stress Tests:** Leave-One-Hardware-Out MAE is `941.66 W` (`H100` held out) / `964.96 W` (`B200` held out); Leave-One-Factor-Level-Out MAE reaches `1677–2214 W` on held-out LLM sizes/batch sizes.

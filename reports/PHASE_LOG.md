@@ -258,3 +258,20 @@ Checklist of phases:
   - `AquaCompute\.venv\Scripts\python.exe AquaCompute\scripts\generate_examples.py`: exited 0 (`11` real API example files regenerated).
   - `AquaCompute\.venv\Scripts\python.exe -m pytest AquaCompute\tests -v`: **56 passed, 0 failed, 0 skipped** (`22.57 s`).
 - **Known issues and blockers:** Router teammate contract (`docs/router_interface.md`) and frontend integration remain external/pending (`AQUACOMPUTE_ROUTER_MODE=mock`).
+
+---
+
+## Final Evaluation Code Audit (`ml/evaluation/evaluate.py`)
+- **Status:** COMPLETE
+- **Files created or modified:**
+  - `ml/evaluation/evaluate.py`, `ml/training/train.py`
+  - `reports/phase3_model_evaluation.md`, `reports/model_card.md`, `reports/FINAL_REPORT.md`, `reports/PHASE_LOG.md`
+  - `tests/unit/test_phase3_model_and_validation.py`
+- **Work completed:**
+  - **Index alignment fix & regression test:** Reset DataFrame indices (`df = df.reset_index(drop=True)`) and switched subgroup/stress-test slicing to positional NumPy indexing/masks (`np.flatnonzero`, `.iloc[mask]`) in `run_loso_cv()` and `run_stress_tests()`. Added `test_non_consecutive_dataframe_index_alignment` verifying identical OOF predictions, subgroup breakdowns, and stress-test outputs across consecutive, non-consecutive (`[100, 107, ...]`), and reversed (`[200, 199, ...]`) DataFrame indices.
+  - **Complete paired model-selection table:** Exposed Ridge vs Gradient Boosting (`+205.67 W`, 95% CI `[72.63, 352.46]`, **clearly worse**), Random Forest vs Gradient Boosting (`+230.27 W`, 95% CI `[112.24, 384.69]`, **clearly worse**), and Group Mean vs Gradient Boosting (`+496.83 W`, 95% CI `[371.90, 622.50]`, **clearly worse**) in `reports/phase3_model_evaluation.md`, `reports/model_card.md`, and `reports/FINAL_REPORT.md`. `gradient_boosting` remains selected under the pre-declared rule.
+  - **Bootstrap & multiplicity documentation:** Documented that bootstrap CIs resample fixed OOF predictions without model retraining (conditional on fixed OOF predictions), that treating 32 predominantly OFAT sessions as exchangeable bootstrap units is an approximation, that multiple paired comparisons are unadjusted for multiplicity, and that intervals are not universal generalisation guarantees.
+- **Tests executed & actual results:**
+  - `AquaCompute\.venv\Scripts\python.exe AquaCompute\scripts\rebuild_pipeline.py`: exited 0 (`24.84 s`).
+  - `AquaCompute\.venv\Scripts\python.exe -m pytest AquaCompute\tests -v`: **57 passed, 0 failed, 0 skipped**.
+- **Known issues and blockers:** External router contract and frontend integration remain pending (`AQUACOMPUTE_ROUTER_MODE=mock`).

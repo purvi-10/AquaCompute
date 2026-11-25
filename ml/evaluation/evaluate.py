@@ -199,6 +199,8 @@ def _find_unseen_categories(X_train: pd.DataFrame, X_test: pd.DataFrame) -> dict
 
 def run_loso_cv(df: pd.DataFrame) -> dict[str, Any]:
     """Run identical Leave-One-Session-Out CV across all candidate models."""
+    # Reset index so pandas labels and 0-based NumPy positional indices cannot misalign.
+    df = df.reset_index(drop=True)
     X = prepare_feature_frame(df)
     y = df[TARGET_COLUMN].to_numpy(dtype=np.float64)
     loo = LeaveOneOut()
@@ -265,12 +267,12 @@ def run_loso_cv(df: pd.DataFrame) -> dict[str, Any]:
             f"whose pooled OOF MAE is not clearly worse than best model '{best_model}'."
         )
 
-    # Breakdowns for selected model
+    # Breakdowns for selected model (positional indices on reset DataFrame)
     sel_preds = oof_preds[selected_model]
     abs_err = np.abs(y - sel_preds)
     per_hw = {}
-    for hw, grp in df.groupby("hardware"):
-        idx = grp.index.to_numpy()
+    for hw in sorted(df["hardware"].dropna().unique()):
+        idx = np.flatnonzero((df["hardware"] == hw).to_numpy())
         m = compute_pooled_metrics(y[idx], sel_preds[idx])
         m["n_sessions"] = int(len(idx))
         m[f"p{EMPIRICAL_ERROR_PERCENTILE}_abs_err_w"] = float(
@@ -279,8 +281,8 @@ def run_loso_cv(df: pd.DataFrame) -> dict[str, Any]:
         per_hw[str(hw)] = m
 
     per_task = {}
-    for task, grp in df.groupby("task"):
-        idx = grp.index.to_numpy()
+    for task in sorted(df["task"].dropna().unique()):
+        idx = np.flatnonzero((df["task"] == task).to_numpy())
         m = compute_pooled_metrics(y[idx], sel_preds[idx])
         m["n_sessions"] = int(len(idx))
         per_task[str(task)] = m
@@ -304,23 +306,25 @@ def run_loso_cv(df: pd.DataFrame) -> dict[str, Any]:
 
 def run_stress_tests(df: pd.DataFrame, model_name: str) -> dict[str, Any]:
     """Run Leave-One-Hardware-Out and Leave-One-Factor-Level-Out stress tests."""
+    # Reset index and use explicit NumPy masks to prevent positional/label misalignment.
+    df = df.reset_index(drop=True)
     X = prepare_feature_frame(df)
     y = df[TARGET_COLUMN].to_numpy(dtype=np.float64)
 
     # 1. Leave-one-hardware-out
     loho_results = []
     for hw in sorted(df["hardware"].unique()):
-        train_mask = df["hardware"] != hw
-        test_mask = df["hardware"] == hw
+        test_mask = (df["hardware"] == hw).to_numpy()
+        train_mask = ~test_mask
         est = build_model_pipeline(model_name)
-        est.fit(X.loc[train_mask], y[train_mask])
-        preds = est.predict(X.loc[test_mask])
+        est.fit(X.iloc[train_mask], y[train_mask])
+        preds = est.predict(X.iloc[test_mask])
         m = compute_pooled_metrics(y[test_mask], preds)
         loho_results.append(
             {
                 "held_out_hardware": str(hw),
                 "n_test_sessions": int(test_mask.sum()),
-                "unseen_categories": _find_unseen_categories(X.loc[train_mask], X.loc[test_mask]),
+                "unseen_categories": _find_unseen_categories(X.iloc[train_mask], X.iloc[test_mask]),
                 **m,
             }
         )
@@ -329,13 +333,13 @@ def run_stress_tests(df: pd.DataFrame, model_name: str) -> dict[str, Any]:
     lofo_results = []
     for factor in ("model_size_level", "batch_size"):
         for level in sorted(df[factor].dropna().unique(), key=str):
-            test_mask = df[factor].astype(str) == str(level)
+            test_mask = (df[factor].astype(str) == str(level)).to_numpy()
             train_mask = ~test_mask
             if train_mask.sum() < 2 or test_mask.sum() == 0:
                 continue
             est = build_model_pipeline(model_name)
-            est.fit(X.loc[train_mask], y[train_mask])
-            preds = est.predict(X.loc[test_mask])
+            est.fit(X.iloc[train_mask], y[train_mask])
+            preds = est.predict(X.iloc[test_mask])
             m = compute_pooled_metrics(y[test_mask], preds) if test_mask.sum() >= 2 else {
                 "mae_w": float(np.mean(np.abs(y[test_mask] - preds))),
                 "rmse_w": float(np.sqrt(np.mean((y[test_mask] - preds) ** 2))),
@@ -347,7 +351,7 @@ def run_stress_tests(df: pd.DataFrame, model_name: str) -> dict[str, Any]:
                     "factor": factor,
                     "held_out_level": str(level),
                     "n_test_sessions": int(test_mask.sum()),
-                    "unseen_categories": _find_unseen_categories(X.loc[train_mask], X.loc[test_mask]),
+                    "unseen_categories": _find_unseen_categories(X.iloc[train_mask], X.iloc[test_mask]),
                     **m,
                 }
             )

@@ -21,7 +21,7 @@ from app.errors import ModuleUnavailableError, ValidationDomainError
 from app.services.model_loader import load_model_bundle
 from app.services.prediction_service import PredictionService
 from ml.evaluation.config import FEATURE_COLUMNS
-from ml.evaluation.evaluate import make_preprocessor, run_loso_cv
+from ml.evaluation.evaluate import make_preprocessor, run_loso_cv, run_stress_tests
 from ml.training.train import build_supported_domain
 
 
@@ -157,6 +157,27 @@ def test_reproducible_seeds_loso_cv() -> None:
     res2 = run_loso_cv(df)
     for m in res1["oof_preds"]:
         np.testing.assert_allclose(res1["oof_preds"][m], res2["oof_preds"][m])
+
+
+def test_non_consecutive_dataframe_index_alignment() -> None:
+    df = _make_synthetic_sessions_df()
+    for custom_index in (
+        [100 + i * 7 for i in range(len(df))],
+        [200 - i for i in range(len(df))],
+    ):
+        df_alt = df.copy()
+        df_alt.index = custom_index
+
+        res_std = run_loso_cv(df)
+        res_alt = run_loso_cv(df_alt)
+        for m in res_std["oof_preds"]:
+            np.testing.assert_allclose(res_std["oof_preds"][m], res_alt["oof_preds"][m])
+        assert res_std["per_hardware"] == res_alt["per_hardware"]
+        assert res_std["per_task"] == res_alt["per_task"]
+
+        st_std = run_stress_tests(df, "gradient_boosting")
+        st_alt = run_stress_tests(df_alt, "gradient_boosting")
+        assert json.dumps(st_std, sort_keys=True) == json.dumps(st_alt, sort_keys=True)
 
 
 def test_checksum_and_model_reload_reproducibility(tmp_path: Path) -> None:

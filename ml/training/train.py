@@ -195,27 +195,51 @@ def write_evaluation_report(
 
     sel = loso_res["selected_model"]
     abs_err = loso_res["abs_errors_selected"]
-    ridge_vs_best = loso_res["paired_vs_best"]["ridge"]
-    rf_vs_best = loso_res["paired_vs_best"]["random_forest"]
+
+    def _interpret(ci_low: float, ci_high: float) -> str:
+        if ci_low > 0.0:
+            return "clearly worse"
+        if ci_high < 0.0:
+            return "clearly better"
+        return "not clearly different"
+
+    paired_table_rows = [
+        "| Comparison | Paired MAE Diff (W) | 95% Paired Bootstrap CI (W) | Interpretation |",
+        "|---|---|---|---|",
+    ]
+    for cand_name, label in [
+        ("ridge", "Ridge vs Gradient Boosting"),
+        ("random_forest", "Random Forest vs Gradient Boosting"),
+        ("group_mean", "Group Mean vs Gradient Boosting"),
+    ]:
+        pv = loso_res["paired_vs_best"][cand_name]
+        interp = _interpret(pv["ci_low_w"], pv["ci_high_w"])
+        paired_table_rows.append(
+            f"| {label} (`MAE_{cand_name} - MAE_{best_name}`) | "
+            f"{pv['mean_diff_w']:+.2f} | [{pv['ci_low_w']:.2f}, {pv['ci_high_w']:.2f}] | **{interp}** |"
+        )
+
     lines.extend(
         [
             "",
-            "## Paired Comparisons Against Best Model (`gradient_boosting`)",
-            f"- **Ridge vs Gradient Boosting (`MAE_ridge - MAE_gbr`):** mean diff = **+{ridge_vs_best['mean_diff_w']:.2f} W**, 95% paired bootstrap CI = **[{ridge_vs_best['ci_low_w']:.2f}, {ridge_vs_best['ci_high_w']:.2f}] W**. Because `ci_low > 0` (`72.63 W > 0`), Ridge is statistically worse than Gradient Boosting.",
-            f"- **Random Forest vs Gradient Boosting (`MAE_rf - MAE_gbr`):** mean diff = **+{rf_vs_best['mean_diff_w']:.2f} W**, 95% paired bootstrap CI = **[{rf_vs_best['ci_low_w']:.2f}, {rf_vs_best['ci_high_w']:.2f}] W**. Because `ci_low > 0` (`112.24 W > 0`), Random Forest is statistically worse than Gradient Boosting.",
+            f"## Paired Comparisons Against Best Model (`{best_name}`)",
+            "",
+            *paired_table_rows,
+            "",
+            "*Note: Multiple paired bootstrap comparisons above are nominal 95% intervals and are unadjusted for multiplicity.*",
             "",
             "## Model Selection Decision",
             f"- **Selected model:** `{sel}`",
             f"- **Best raw MAE model:** `{best_name}`",
             f"- **Models clearly beating `group_mean`:** `{loso_res['clearly_beats_baseline']}`",
-            f"- **Decision note:** {loso_res['selection_reason']} Both simpler candidates (`ridge` and `random_forest`) have strictly positive 95% paired bootstrap CI lower bounds against `{best_name}` and therefore fail the \"not clearly worse than the best model\" condition; `{sel}` remains selected without altering OOF predictions or the pre-declared rule.",
+            f"- **Decision note:** {loso_res['selection_reason']} All three alternatives (`ridge`, `random_forest`, and `group_mean`) have strictly positive 95% paired bootstrap CI lower bounds against `{best_name}` (`ci_low > 0`), so both simpler ML candidates are clearly worse than `{best_name}` under the pre-declared rule; `{sel}` remains selected without altering OOF predictions or the rule.",
             f"- **Unseen-category events during LOSO-CV:** {len(loso_res['unseen_category_events'])}",
             "",
-            "## Bootstrap Methodology & Limitations (Including R² CIs)",
-            "- **Method:** Non-parametric percentile bootstrap (`2,000` resamples with replacement over `n = 32` sessions, `seed = 42`).",
-            "- **Finite-sample percentile bias on ratio metrics (`R2`):** Because $R^2 = 1 - \\mathrm{MSE}/\\mathrm{Var}(y)$ is a nonlinear ratio and no bias-correction/acceleration (BCa) is applied, small-sample resampling can shift the percentile interval relative to the point estimate. Specifically, for `global_mean`, the point estimate (`-0.065557`) lies slightly above the 97.5th percentile (`-0.065607`; both round to `-0.0656`).",
-            "- **OOF residual non-independence:** Resampling `(y_i, y_hat_i)` pairs treats LOSO out-of-fold predictions as independent, ignoring minor fold-to-fold correlation from overlapping training sets (each pair of folds shares 30 of 31 training sessions).",
-            "- **Design scope:** Bootstrap intervals reflect within-study session sampling variability only and cannot measure extrapolation error for unseen hardware or multi-factor interactions.",
+            "## Bootstrap Methodology & Limitations",
+            "- **Conditional on fixed OOF predictions:** The bootstrap resamples the 32 fixed leave-one-session-out predictions without retraining candidate models in each resample. Consequently, the reported confidence intervals are **conditional on the generated OOF predictions** and do not capture all training-sample variability (e.g., tree-split or coefficient variance under hypothetical alternative training draws).",
+            "- **Exchangeability caveat under OFAT design:** Treating the 32 sessions as exchangeable bootstrap units is an approximation: the dataset follows a predominantly **one-factor-at-a-time (OFAT)** experimental layout around two hardware/task baselines rather than i.i.d. random sampling from a deployment workload distribution.",
+            "- **Finite-sample percentile bias on ratio metrics (`R2`):** Because $R^2 = 1 - \\mathrm{MSE}/\\mathrm{Var}(y)$ is a nonlinear ratio and no bias-correction/acceleration (BCa) is applied (`2,000` resamples, `seed = 42`), small-sample resampling can shift the percentile interval relative to the point estimate (e.g., `global_mean` point estimate `-0.065557` sits slightly above its 97.5th percentile `-0.065607`).",
+            "- **Multiplicity & scope:** Multiple paired comparisons are unadjusted for multiplicity, and these intervals are **NOT universal generalisation guarantees** for unseen hardware or untested multi-factor combinations.",
             "",
             "## Per-Fold Error Spread & Subgroup Breakdown (Selected Model)",
             f"- Out-of-fold absolute error spread (W): min={float(np.min(abs_err)):.2f}, median={float(np.median(abs_err)):.2f}, p90={float(np.percentile(abs_err, 90)):.2f}, max={float(np.max(abs_err)):.2f}",

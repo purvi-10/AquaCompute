@@ -15,21 +15,27 @@
 | `gradient_boosting` | 281.62 [185.29, 385.46] | 404.34 [264.65, 535.02] | 9.58 [6.20, 13.29] | 0.8996 [0.8039, 0.9550] | -496.83 [-622.50, -371.90] | 0.00 [0.00, 0.00] |
 
 ## Paired Comparisons Against Best Model (`gradient_boosting`)
-- **Ridge vs Gradient Boosting (`MAE_ridge - MAE_gbr`):** mean diff = **+205.67 W**, 95% paired bootstrap CI = **[72.63, 352.46] W**. Because `ci_low > 0` (`72.63 W > 0`), Ridge is statistically worse than Gradient Boosting.
-- **Random Forest vs Gradient Boosting (`MAE_rf - MAE_gbr`):** mean diff = **+230.27 W**, 95% paired bootstrap CI = **[112.24, 384.69] W**. Because `ci_low > 0` (`112.24 W > 0`), Random Forest is statistically worse than Gradient Boosting.
+
+| Comparison | Paired MAE Diff (W) | 95% Paired Bootstrap CI (W) | Interpretation |
+|---|---|---|---|
+| Ridge vs Gradient Boosting (`MAE_ridge - MAE_gradient_boosting`) | +205.67 | [72.63, 352.46] | **clearly worse** |
+| Random Forest vs Gradient Boosting (`MAE_random_forest - MAE_gradient_boosting`) | +230.27 | [112.24, 384.69] | **clearly worse** |
+| Group Mean vs Gradient Boosting (`MAE_group_mean - MAE_gradient_boosting`) | +496.83 | [371.90, 622.50] | **clearly worse** |
+
+*Note: Multiple paired bootstrap comparisons above are nominal 95% intervals and are unadjusted for multiplicity.*
 
 ## Model Selection Decision
 - **Selected model:** `gradient_boosting`
 - **Best raw MAE model:** `gradient_boosting`
 - **Models clearly beating `group_mean`:** `['ridge', 'random_forest', 'gradient_boosting']`
-- **Decision note:** Selected 'gradient_boosting': simplest model clearly beating group_mean whose pooled OOF MAE is not clearly worse than best model 'gradient_boosting'. Both simpler candidates (`ridge` and `random_forest`) have strictly positive 95% paired bootstrap CI lower bounds against `gradient_boosting` and therefore fail the "not clearly worse than the best model" condition; `gradient_boosting` remains selected without altering OOF predictions or the pre-declared rule.
+- **Decision note:** Selected 'gradient_boosting': simplest model clearly beating group_mean whose pooled OOF MAE is not clearly worse than best model 'gradient_boosting'. All three alternatives (`ridge`, `random_forest`, and `group_mean`) have strictly positive 95% paired bootstrap CI lower bounds against `gradient_boosting` (`ci_low > 0`), so both simpler ML candidates are clearly worse than `gradient_boosting` under the pre-declared rule; `gradient_boosting` remains selected without altering OOF predictions or the rule.
 - **Unseen-category events during LOSO-CV:** 0
 
-## Bootstrap Methodology & Limitations (Including R² CIs)
-- **Method:** Non-parametric percentile bootstrap (`2,000` resamples with replacement over `n = 32` sessions, `seed = 42`).
-- **Finite-sample percentile bias on ratio metrics (`R2`):** Because $R^2 = 1 - \mathrm{MSE}/\mathrm{Var}(y)$ is a nonlinear ratio and no bias-correction/acceleration (BCa) is applied, small-sample resampling can shift the percentile interval relative to the point estimate. Specifically, for `global_mean`, the point estimate (`-0.065557`) lies slightly above the 97.5th percentile (`-0.065607`; both round to `-0.0656`).
-- **OOF residual non-independence:** Resampling `(y_i, y_hat_i)` pairs treats LOSO out-of-fold predictions as independent, ignoring minor fold-to-fold correlation from overlapping training sets (each pair of folds shares 30 of 31 training sessions).
-- **Design scope:** Bootstrap intervals reflect within-study session sampling variability only and cannot measure extrapolation error for unseen hardware or multi-factor interactions.
+## Bootstrap Methodology & Limitations
+- **Conditional on fixed OOF predictions:** The bootstrap resamples the 32 fixed leave-one-session-out predictions without retraining candidate models in each resample. Consequently, the reported confidence intervals are **conditional on the generated OOF predictions** and do not capture all training-sample variability (e.g., tree-split or coefficient variance under hypothetical alternative training draws).
+- **Exchangeability caveat under OFAT design:** Treating the 32 sessions as exchangeable bootstrap units is an approximation: the dataset follows a predominantly **one-factor-at-a-time (OFAT)** experimental layout around two hardware/task baselines rather than i.i.d. random sampling from a deployment workload distribution.
+- **Finite-sample percentile bias on ratio metrics (`R2`):** Because $R^2 = 1 - \mathrm{MSE}/\mathrm{Var}(y)$ is a nonlinear ratio and no bias-correction/acceleration (BCa) is applied (`2,000` resamples, `seed = 42`), small-sample resampling can shift the percentile interval relative to the point estimate (e.g., `global_mean` point estimate `-0.065557` sits slightly above its 97.5th percentile `-0.065607`).
+- **Multiplicity & scope:** Multiple paired comparisons are unadjusted for multiplicity, and these intervals are **NOT universal generalisation guarantees** for unseen hardware or untested multi-factor combinations.
 
 ## Per-Fold Error Spread & Subgroup Breakdown (Selected Model)
 - Out-of-fold absolute error spread (W): min=5.11, median=170.22, p90=665.51, max=1312.67
