@@ -81,7 +81,7 @@ class Settings(BaseSettings):
     aquacompute_validation_percentile: int = Field(
         default=90, alias="AQUACOMPUTE_VALIDATION_PERCENTILE"
     )
-    contract_version: str = "0.1"
+    contract_version: str = "1.0"
 
     @property
     def data_dir_and_source(self) -> tuple[Path, Literal["env", "dotenv", "default_dotdata"]]:

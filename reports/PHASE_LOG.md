@@ -2,8 +2,8 @@
 
 Checklist of phases:
 - [x] Phase 0: Workspace and environment
-- [ ] Phase 1: Dataset inspection
-- [ ] Phase 2: Data preprocessing
+- [x] Phase 1: Dataset inspection
+- [x] Phase 2: Data preprocessing
 - [ ] Phase 3: ML prediction engine
 - [ ] Phase 4: GPU energy estimation
 - [ ] Phase 5: Water accounting engine
@@ -61,3 +61,28 @@ Checklist of phases:
   - `AquaCompute\.venv\Scripts\python.exe -m pytest AquaCompute\tests\data\test_phase1_manifest.py -v`: **2 passed, 0 failed, 0 skipped**.
 - **Known issues and blockers:** None.
 - **Next phase:** Phase 2 — Data preprocessing.
+
+---
+
+## Phase 2: Data preprocessing
+- **Status:** COMPLETE
+- **Files created or modified:**
+  - `ml/features/target.py`
+  - `ml/data_processing/build_node_sessions.py`
+  - `data/reference/config_mapping.csv`
+  - `reports/phase2_leakage_register.md`, `reports/phase2_preprocessing.md`
+  - `docs/feature_definitions.md`, `docs/api_contract.md` (updated to version `1.0`)
+  - `app/config.py` (`contract_version = "1.0"`), `.gitignore`
+  - `tests/data/test_phase2_preprocessing.py`
+  - External processed artefact: `C:\AquaComputeData\processed\node_sessions.parquet` (not committed)
+- **Work completed:**
+  - Created explicit `data/reference/config_mapping.csv` mapping all 32 unique Node sessions to pre-execution features with typo notes (`Lamma->llama`, `Deepspeedds_z*->z*`, `Sequance_length_cut`, `DeepSpeed_parallel_sitting`); left `optimizer` null and unused; excluded `.txt` parameter counts.
+  - Implemented `time_weighted_mean_power` in `ml/features/target.py` (hold-forward interval weighting, zero weight for duplicate timestamps, median positive dt for final sample, exclusion & flagging of missing GPU readings, integrated energy cross-check).
+  - Generated `node_sessions.parquet` (32 rows; `mean_gpu_power_w` range `1396.00 W` to `5884.32 W`; max energy cross-check diff `0.00003269 kWh`).
+  - Documented all 61 raw columns in `reports/phase2_leakage_register.md` and finalised API Contract `1.0`.
+- **Tests executed & actual results:**
+  - `AquaCompute\.venv\Scripts\python.exe AquaCompute\ml\data_processing\build_node_sessions.py`: exited 0 (`32 unique Node sessions written`).
+  - `AquaCompute\.venv\Scripts\python.exe AquaCompute\scripts\verify_data.py`: exited 0 (`Data verification PASSED`).
+  - `AquaCompute\.venv\Scripts\python.exe -m pytest AquaCompute\tests\data -v`: **7 passed, 0 failed, 0 skipped**.
+- **Known issues and blockers:** None.
+- **Next phase:** Phase 3 — ML prediction engine.

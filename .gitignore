@@ -233,7 +233,9 @@ data/processed/
 models/*.joblib
 models/*.pkl
 *.csv
+!data/manifest/
 !data/manifest/*.csv
+!data/reference/
 !data/reference/*.csv
 .env.*
 !.env.example

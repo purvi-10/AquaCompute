@@ -1,6 +1,6 @@
-# AquaCompute Backend API Contract (DRAFT)
+# AquaCompute Backend API Contract
 
-> **Contract Version:** `0.1` (DRAFT — workload feature names will be finalised to `1.0` after Phase 2 data preprocessing confirms exact configuration fields)
+> **Contract Version:** `1.0` (Confirmed workload feature schema from Phase 2 preprocessing)
 > **Base Path:** `/api/v1`
 > **Format:** JSON, `snake_case`, explicit unit suffixes (`_w`, `_kwh`, `_litres`, `_m3_world_eq`, `_seconds`).
 > **Headers & Metadata:** Every response includes `request_id` in the body and `X-Request-ID` in the HTTP response headers.
@@ -15,7 +15,7 @@ Response:
 ```json
 {
   "status": "ok | degraded",
-  "contract_version": "0.1",
+  "contract_version": "1.0",
   "modules": {
     "model": "ready | unavailable | mock",
     "water": "ready | unavailable | mock",
@@ -33,15 +33,23 @@ Returns: `model_id`, `version`, `trained_on`, `region_note`, `boundary`, `limita
 Returns supported domain: `hardware` list, `tasks` with `required_fields`, `allowed_values`, `numeric_ranges`, and `tested_values`, `request_id`.
 
 ### 4. `POST /api/v1/predict/gpu-power`
-Request:
+Request (confirmed Phase 2 workload fields):
 ```json
 {
   "workload": {
-    "hardware": "string",
-    "task": "string"
+    "hardware": "H100 | B200",
+    "task": "image_generation | llm_text_generation",
+    "model_size_level": "128 | 256 | 512 | 1B | 3B | 8B",
+    "batch_size": 128,
+    "image_size": 32,
+    "sequence_length": null,
+    "zero_stage": null
   }
 }
 ```
+Required fields by task:
+- `image_generation`: `hardware`, `task`, `model_size_level` (`128`, `256`, `512`), `batch_size` (`128..512`), `image_size` (`H100`: `16..64`, `B200`: `32..128`).
+- `llm_text_generation`: `hardware`, `task`, `model_size_level` (`1B`, `3B`, `8B`), `batch_size` (`2..32`), `sequence_length` (`1024..4096`), `zero_stage` (`z1`, `z2`, `z3`).
 Response:
 - `prediction`: `{mean_gpu_power_w, boundary: "Sum of 8 GPU board power readings. Excludes CPU, memory, networking, cooling and facility overhead.", gpu_count: 8}`
 - `empirical_validation_error`: `{basis, n_sessions, statistic, scope, lower_w, upper_w, display_text, caveat}`
