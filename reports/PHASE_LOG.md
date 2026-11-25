@@ -7,7 +7,7 @@ Checklist of phases:
 - [x] Phase 3: ML prediction engine
 - [x] Phase 4: GPU energy estimation
 - [x] Phase 5: Water accounting engine
-- [ ] Phase 6: AWARE water-scarcity engine
+- [x] Phase 6: AWARE water-scarcity engine
 - [ ] Phase 7: FastAPI backend
 - [ ] Phase 8: Router and frontend integration readiness
 - [ ] Phase 9: Testing and debugging
@@ -141,3 +141,20 @@ Checklist of phases:
   - `AquaCompute\.venv\Scripts\python.exe -m pytest AquaCompute\tests\unit\test_phase5_water.py -v`: **4 passed, 0 failed, 0 skipped** (including real CSV tests for `SC001` and `SC004`).
 - **Known issues and blockers:** None (real CSV contains no verified Indian infrastructure factors; `SC001`–`SC003` have unconfirmed WUE basis and null WCF).
 - **Next phase:** Phase 6 — AWARE water-scarcity engine.
+
+---
+
+## Phase 6: AWARE water-scarcity engine
+- **Status:** COMPLETE
+- **Files created or modified:**
+  - `app/services/aware_service.py`
+  - `tests/unit/test_phase6_aware.py`
+  - `reports/PHASE_LOG.md`
+- **Work completed:**
+  - Implemented `load_aware_data` and `AwareService` (`lookup` & `characterize`) reading real CRS from `AWARE20_Native_CFs_geospatial.gpkg` (`EPSG:4326`), transforming `EPSG:4326` inputs via `pyproj`, indexing with `shapely.STRtree`, matching boundary-inclusively via `covers()`, rejecting `NO_BASIN_MATCH` / `AMBIGUOUS_MATCH` / `NULL_CF_POLYGON` cleanly, and separating monthly vs annual CFs plus arithmetic-mean warnings.
+  - Added `subnational_fallback` resolution from `AWARE20_Subnational_Resolution.xlsx` (`CFs_unspecified`) with `'NotDefined'` -> `null` and strict non-blending.
+  - Verified Bhubaneswar demonstration point `(20.296, 85.825)`: matched `Basin_ID = 45858`, `CF_annual_unspecified = 5.66 m3 world-eq/m3` (exact match to earlier audit values `45858` and `5.66`), flagged `is_demonstration_point=True`; verified Odisha subnational fallback `25.13637`.
+- **Tests executed & actual results:**
+  - `AquaCompute\.venv\Scripts\python.exe -m pytest AquaCompute\tests\unit\test_phase6_aware.py -v`: **3 passed, 0 failed, 0 skipped**.
+- **Known issues and blockers:** None.
+- **Next phase:** Phase 7 — FastAPI backend.
