@@ -11,7 +11,7 @@ Checklist of phases:
 - [x] Phase 7: FastAPI backend
 - [x] Phase 8: Router and frontend integration readiness
 - [x] Phase 9: Testing and debugging
-- [ ] Phase 10: Demonstration readiness
+- [x] Phase 10: Demonstration readiness
 
 ---
 
@@ -221,3 +221,20 @@ Checklist of phases:
   - `AquaCompute\.venv\Scripts\python.exe -m pytest AquaCompute\tests -v`: **53 passed, 0 failed, 0 skipped** (`21.54s`).
 - **Known issues and blockers:** None for backend/ML; API/E2E tests require unsandboxed execution on Windows due to loopback socket restrictions in the sandbox.
 - **Next phase:** Phase 10 — Demonstration readiness.
+
+---
+
+## Phase 10: Demonstration readiness
+- **Status:** COMPLETE
+- **Files created or modified:**
+  - `README.md`
+  - `docs/DEMO_SCRIPT.md`, `docs/known_issues.md`, `docs/LICENSE_DECISIONS.md`
+  - `reports/model_card.md`, `reports/data_card.md`, `reports/FINAL_REPORT.md`, `reports/PHASE_LOG.md`
+- **Work completed:**
+  - Finalised `README.md` with PowerShell setup, `AQUACOMPUTE_DATA_DIR`, run/rebuild/test commands, architecture, contract version `1.0`, citations (`10.6084/m9.figshare.31654879`, `10.5281/zenodo.15133241`), and limitations.
+  - Created `docs/DEMO_SCRIPT.md` using real captured responses across supported, unsupported (`422`), illustrative (`SC004`), unconfirmed (`SC001`), AWARE Bhubaneswar (`45858` / `5.66`), and combined endpoints, plus exact talking points for all limitations.
+  - Created `reports/model_card.md`, `reports/data_card.md`, `docs/known_issues.md`, `docs/LICENSE_DECISIONS.md` (all artefacts marked `'not yet decided'`), and `reports/FINAL_REPORT.md`.
+- **Tests executed & actual results:**
+  - Final verification run on `tests/` and `git status` / `git log` executed at Phase 10 close.
+- **Known issues and blockers:** Real router and frontend teammate integrations remain outside this repo until teammate contracts/code are connected (`AQUACOMPUTE_ROUTER_MODE=mock`).
+- **Next phase:** None (MVP complete).
