@@ -1,0 +1,30 @@
+{
+  "endpoint": "POST /api/v1/router/route",
+  "status_code": 200,
+  "request": {
+    "payload": {
+      "job_id": "demo-001",
+      "candidate_regions": [
+        "us-east",
+        "odisha-demo"
+      ]
+    }
+  },
+  "response": {
+    "status": "mock",
+    "mock": true,
+    "result": {
+      "echo": {
+        "job_id": "demo-001",
+        "candidate_regions": [
+          "us-east",
+          "odisha-demo"
+        ]
+      }
+    },
+    "warnings": [
+      "Mock adapter. No routing was performed."
+    ],
+    "request_id": "6d57a6de-44a2-49b1-ba98-f1a60f33c253"
+  }
+}

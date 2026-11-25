@@ -1,0 +1,30 @@
+{
+  "endpoint": "POST /api/v1/aware/lookup",
+  "status_code": 200,
+  "request": {
+    "latitude": 20.296,
+    "longitude": 85.825,
+    "resolution": "basin"
+  },
+  "response": {
+    "status": "matched",
+    "resolution": "basin",
+    "basin_id": 45858,
+    "cf": {
+      "value": 5.66,
+      "unit": "m3 world-equivalent per m3",
+      "period": "annual",
+      "sector": "unspecified"
+    },
+    "location": {
+      "input_crs": "EPSG:4326",
+      "layer_crs": "EPSG:4326",
+      "is_demonstration_point": true
+    },
+    "reason": null,
+    "warnings": [
+      "Approximate demonstration point, not a facility location."
+    ],
+    "request_id": "f570d93a-2719-45f5-a19b-45073323cc4b"
+  }
+}

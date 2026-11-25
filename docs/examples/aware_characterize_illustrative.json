@@ -1,0 +1,39 @@
+{
+  "endpoint": "POST /api/v1/aware/characterize",
+  "status_code": 200,
+  "request": {
+    "water_consumed_litres": 26.0,
+    "water_basis": "illustrative_demo",
+    "location": {
+      "latitude": 20.296,
+      "longitude": 85.825,
+      "resolution": "basin"
+    }
+  },
+  "response": {
+    "status": "illustrative",
+    "scarcity_footprint": {
+      "value_m3_world_eq": 0.14716,
+      "formula": "(litres / 1000) x CF"
+    },
+    "cf": {
+      "value": 5.66,
+      "unit": "m3 world-equivalent per m3",
+      "period": "annual",
+      "sector": "unspecified"
+    },
+    "resolution": "basin",
+    "basin_id": 45858,
+    "location": {
+      "input_crs": "EPSG:4326",
+      "layer_crs": "EPSG:4326",
+      "is_demonstration_point": true
+    },
+    "reason": null,
+    "warnings": [
+      "Approximate demonstration point, not a facility location.",
+      "Scarcity footprint uses illustrative demo water consumption, not measured consumption."
+    ],
+    "request_id": "c8231075-af68-4ff4-8d54-bdb1f8f65496"
+  }
+}

@@ -1,0 +1,681 @@
+﻿{
+    "health":  {
+                   "status":  "ok",
+                   "contract_version":  "1.0",
+                   "modules":  {
+                                   "model":  "ready",
+                                   "water":  "ready",
+                                   "aware":  "ready",
+                                   "router":  "mock"
+                               },
+                   "request_id":  "1ef332a3-1548-4370-93fb-037dafb71da1"
+               },
+    "model_info":  {
+                       "model_id":  "aquacompute-node-gpu-power-gradient_boosting",
+                       "version":  "1.0.0",
+                       "trained_on":  "32 unique Node_Dataset sessions (8-GPU H100 and B200)",
+                       "region_note":  "Global workload model; not trained or validated on India-specific workloads.",
+                       "boundary":  "Sum of 8 GPU board power readings. Excludes CPU, memory, networking, cooling and facility overhead.",
+                       "limitations":  [
+                                           "trained on unique Node sessions from two GPU types; not India-trained or India-validated; predicts GPU components only",
+                                           "small sample size (32 unique sessions) with one-factor-at-a-time coverage; multi-factor interactions are sparsely observed",
+                                           "sessions observed in 15-minute (~900 s) windows; longer runs assume steady-state average power",
+                                           "empirical validation error range is an out-of-fold percentile spread, not a confidence interval or accuracy guarantee"
+                                       ],
+                       "request_id":  "c04664a8-5504-4697-881d-db34f7446660"
+                   },
+    "model_options":  {
+                          "hardware":  [
+                                           "B200",
+                                           "H100"
+                                       ],
+                          "supported_combinations":  [
+                                                         {
+                                                             "hardware":  "B200",
+                                                             "task":  "image_generation"
+                                                         },
+                                                         {
+                                                             "hardware":  "B200",
+                                                             "task":  "llm_text_generation"
+                                                         },
+                                                         {
+                                                             "hardware":  "H100",
+                                                             "task":  "image_generation"
+                                                         },
+                                                         {
+                                                             "hardware":  "H100",
+                                                             "task":  "llm_text_generation"
+                                                         }
+                                                     ],
+                          "tasks":  {
+                                        "image_generation":  {
+                                                                 "required_fields":  [
+                                                                                         "hardware",
+                                                                                         "task",
+                                                                                         "model_size_level",
+                                                                                         "batch_size",
+                                                                                         "image_size"
+                                                                                     ],
+                                                                 "allowed_values":  {
+                                                                                        "model_size_level":  [
+                                                                                                                 "128",
+                                                                                                                 "256",
+                                                                                                                 "512"
+                                                                                                             ]
+                                                                                    },
+                                                                 "numeric_ranges":  {
+                                                                                        "batch_size":  {
+                                                                                                           "min":  128,
+                                                                                                           "max":  512,
+                                                                                                           "tested_values":  [
+                                                                                                                                 128,
+                                                                                                                                 256,
+                                                                                                                                 512
+                                                                                                                             ]
+                                                                                                       },
+                                                                                        "image_size":  {
+                                                                                                           "min":  16,
+                                                                                                           "max":  128,
+                                                                                                           "tested_values":  [
+                                                                                                                                 16,
+                                                                                                                                 32,
+                                                                                                                                 64,
+                                                                                                                                 128
+                                                                                                                             ]
+                                                                                                       }
+                                                                                    },
+                                                                 "per_hardware":  {
+                                                                                      "B200":  {
+                                                                                                   "n_sessions":  7,
+                                                                                                   "allowed_values":  {
+                                                                                                                          "model_size_level":  [
+                                                                                                                                                   "128",
+                                                                                                                                                   "256",
+                                                                                                                                                   "512"
+                                                                                                                                               ]
+                                                                                                                      },
+                                                                                                   "numeric_ranges":  {
+                                                                                                                          "batch_size":  {
+                                                                                                                                             "min":  128,
+                                                                                                                                             "max":  512,
+                                                                                                                                             "tested_values":  [
+                                                                                                                                                                   128,
+                                                                                                                                                                   256,
+                                                                                                                                                                   512
+                                                                                                                                                               ]
+                                                                                                                                         },
+                                                                                                                          "image_size":  {
+                                                                                                                                             "min":  32,
+                                                                                                                                             "max":  128,
+                                                                                                                                             "tested_values":  [
+                                                                                                                                                                   32,
+                                                                                                                                                                   64,
+                                                                                                                                                                   128
+                                                                                                                                                               ]
+                                                                                                                                         }
+                                                                                                                      }
+                                                                                               },
+                                                                                      "H100":  {
+                                                                                                   "n_sessions":  7,
+                                                                                                   "allowed_values":  {
+                                                                                                                          "model_size_level":  [
+                                                                                                                                                   "128",
+                                                                                                                                                   "256",
+                                                                                                                                                   "512"
+                                                                                                                                               ]
+                                                                                                                      },
+                                                                                                   "numeric_ranges":  {
+                                                                                                                          "batch_size":  {
+                                                                                                                                             "min":  128,
+                                                                                                                                             "max":  512,
+                                                                                                                                             "tested_values":  [
+                                                                                                                                                                   128,
+                                                                                                                                                                   256,
+                                                                                                                                                                   512
+                                                                                                                                                               ]
+                                                                                                                                         },
+                                                                                                                          "image_size":  {
+                                                                                                                                             "min":  16,
+                                                                                                                                             "max":  64,
+                                                                                                                                             "tested_values":  [
+                                                                                                                                                                   16,
+                                                                                                                                                                   32,
+                                                                                                                                                                   64
+                                                                                                                                                               ]
+                                                                                                                                         }
+                                                                                                                      }
+                                                                                               }
+                                                                                  }
+                                                             },
+                                        "llm_text_generation":  {
+                                                                    "required_fields":  [
+                                                                                            "hardware",
+                                                                                            "task",
+                                                                                            "model_size_level",
+                                                                                            "batch_size",
+                                                                                            "sequence_length",
+                                                                                            "zero_stage"
+                                                                                        ],
+                                                                    "allowed_values":  {
+                                                                                           "model_size_level":  [
+                                                                                                                    "1B",
+                                                                                                                    "3B",
+                                                                                                                    "8B"
+                                                                                                                ],
+                                                                                           "zero_stage":  [
+                                                                                                              "z1",
+                                                                                                              "z2",
+                                                                                                              "z3"
+                                                                                                          ]
+                                                                                       },
+                                                                    "numeric_ranges":  {
+                                                                                           "batch_size":  {
+                                                                                                              "min":  2,
+                                                                                                              "max":  32,
+                                                                                                              "tested_values":  [
+                                                                                                                                    2,
+                                                                                                                                    16,
+                                                                                                                                    32
+                                                                                                                                ]
+                                                                                                          },
+                                                                                           "sequence_length":  {
+                                                                                                                   "min":  1024,
+                                                                                                                   "max":  4096,
+                                                                                                                   "tested_values":  [
+                                                                                                                                         1024,
+                                                                                                                                         2048,
+                                                                                                                                         4096
+                                                                                                                                     ]
+                                                                                                               }
+                                                                                       },
+                                                                    "per_hardware":  {
+                                                                                         "B200":  {
+                                                                                                      "n_sessions":  9,
+                                                                                                      "allowed_values":  {
+                                                                                                                             "model_size_level":  [
+                                                                                                                                                      "1B",
+                                                                                                                                                      "3B",
+                                                                                                                                                      "8B"
+                                                                                                                                                  ],
+                                                                                                                             "zero_stage":  [
+                                                                                                                                                "z1",
+                                                                                                                                                "z2",
+                                                                                                                                                "z3"
+                                                                                                                                            ]
+                                                                                                                         },
+                                                                                                      "numeric_ranges":  {
+                                                                                                                             "batch_size":  {
+                                                                                                                                                "min":  2,
+                                                                                                                                                "max":  32,
+                                                                                                                                                "tested_values":  [
+                                                                                                                                                                      2,
+                                                                                                                                                                      16,
+                                                                                                                                                                      32
+                                                                                                                                                                  ]
+                                                                                                                                            },
+                                                                                                                             "sequence_length":  {
+                                                                                                                                                     "min":  1024,
+                                                                                                                                                     "max":  4096,
+                                                                                                                                                     "tested_values":  [
+                                                                                                                                                                           1024,
+                                                                                                                                                                           2048,
+                                                                                                                                                                           4096
+                                                                                                                                                                       ]
+                                                                                                                                                 }
+                                                                                                                         }
+                                                                                                  },
+                                                                                         "H100":  {
+                                                                                                      "n_sessions":  9,
+                                                                                                      "allowed_values":  {
+                                                                                                                             "model_size_level":  [
+                                                                                                                                                      "1B",
+                                                                                                                                                      "3B",
+                                                                                                                                                      "8B"
+                                                                                                                                                  ],
+                                                                                                                             "zero_stage":  [
+                                                                                                                                                "z1",
+                                                                                                                                                "z2",
+                                                                                                                                                "z3"
+                                                                                                                                            ]
+                                                                                                                         },
+                                                                                                      "numeric_ranges":  {
+                                                                                                                             "batch_size":  {
+                                                                                                                                                "min":  2,
+                                                                                                                                                "max":  32,
+                                                                                                                                                "tested_values":  [
+                                                                                                                                                                      2,
+                                                                                                                                                                      16,
+                                                                                                                                                                      32
+                                                                                                                                                                  ]
+                                                                                                                                            },
+                                                                                                                             "sequence_length":  {
+                                                                                                                                                     "min":  1024,
+                                                                                                                                                     "max":  4096,
+                                                                                                                                                     "tested_values":  [
+                                                                                                                                                                           1024,
+                                                                                                                                                                           2048,
+                                                                                                                                                                           4096
+                                                                                                                                                                       ]
+                                                                                                                                                 }
+                                                                                                                         }
+                                                                                                  }
+                                                                                     }
+                                                                }
+                                    },
+                          "request_id":  "f0230477-4601-492b-ad78-5a6034eb9c63"
+                      },
+    "predict_gpu_power":  {
+                              "prediction":  {
+                                                 "mean_gpu_power_w":  1871.484,
+                                                 "boundary":  "Sum of 8 GPU board power readings. Excludes CPU, memory, networking, cooling and facility overhead.",
+                                                 "gpu_count":  8
+                                             },
+                              "empirical_validation_error":  {
+                                                                 "basis":  "leave_one_session_out_abs_error_p90",
+                                                                 "n_sessions":  32,
+                                                                 "statistic":  "90th_percentile_absolute_error",
+                                                                 "scope":  "pooled",
+                                                                 "lower_w":  1205.974,
+                                                                 "upper_w":  2536.993,
+                                                                 "display_text":  "Empirical validation range (90th pct LOSO abs error, pooled, n=32): 1206.0 to 2537.0 W (Â±665.5 W)",
+                                                                 "caveat":  "Empirical validation range from leave-one-session-out out-of-fold absolute errors; NOT a confidence interval, prediction interval, or guarantee. Errors for new configurations are expected to be larger."
+                                                             },
+                              "input_check":  {
+                                                  "support_status":  "supported",
+                                                  "warnings":  [
+
+                                                               ]
+                                              },
+                              "model":  {
+                                            "model_id":  "aquacompute-node-gpu-power-gradient_boosting",
+                                            "version":  "1.0.0",
+                                            "trained_on":  "32 unique Node_Dataset sessions (8-GPU H100 and B200)",
+                                            "region_note":  "Global workload model; not trained or validated on India-specific workloads."
+                                        },
+                              "mock":  false,
+                              "request_id":  "ecdf6f5c-54fc-4b2a-99e0-329b9c03e427"
+                          },
+    "estimate_gpu_energy":  {
+                                "gpu_energy":  {
+                                                   "value_kwh":  5.248973,
+                                                   "formula":  "mean_gpu_power_w * duration_seconds / 3_600_000",
+                                                   "boundary":  "GPU components only. Not complete IT energy.",
+                                                   "is_complete_it_energy":  false,
+                                                   "empirical_validation_error":  {
+                                                                                      "lower_kwh":  4.583464,
+                                                                                      "upper_kwh":  5.914483,
+                                                                                      "caveat":  "Scaled from the 90th-percentile leave-one-session-out empirical validation range under a steady-power assumption; NOT a confidence interval or guarantee."
+                                                                                  }
+                                               },
+                                "power":  {
+                                              "prediction":  {
+                                                                 "mean_gpu_power_w":  5248.973,
+                                                                 "boundary":  "Sum of 8 GPU board power readings. Excludes CPU, memory, networking, cooling and facility overhead.",
+                                                                 "gpu_count":  8
+                                                             },
+                                              "empirical_validation_error":  {
+                                                                                 "basis":  "leave_one_session_out_abs_error_p90",
+                                                                                 "n_sessions":  32,
+                                                                                 "statistic":  "90th_percentile_absolute_error",
+                                                                                 "scope":  "pooled",
+                                                                                 "lower_w":  4583.464,
+                                                                                 "upper_w":  5914.483,
+                                                                                 "display_text":  "Empirical validation range (90th pct LOSO abs error, pooled, n=32): 4583.5 to 5914.5 W (Â±665.5 W)",
+                                                                                 "caveat":  "Empirical validation range from leave-one-session-out out-of-fold absolute errors; NOT a confidence interval, prediction interval, or guarantee. Errors for new configurations are expected to be larger."
+                                                                             },
+                                              "input_check":  {
+                                                                  "support_status":  "supported",
+                                                                  "warnings":  [
+
+                                                                               ]
+                                                              },
+                                              "model":  {
+                                                            "model_id":  "aquacompute-node-gpu-power-gradient_boosting",
+                                                            "version":  "1.0.0",
+                                                            "trained_on":  "32 unique Node_Dataset sessions (8-GPU H100 and B200)",
+                                                            "region_note":  "Global workload model; not trained or validated on India-specific workloads."
+                                                        },
+                                              "mock":  false
+                                          },
+                                "input_check":  {
+                                                    "support_status":  "supported",
+                                                    "warnings":  [
+
+                                                                 ]
+                                                },
+                                "warnings":  [
+                                                 "Assumes steady average 8-GPU power over the requested duration.",
+                                                 "Requested duration (3600.0 s) exceeds the 900 s (15-minute) observed training session window; steady-power extrapolation beyond 900 s is unverified."
+                                             ],
+                                "request_id":  "852fb3bd-6c3c-41cd-9647-853f79c91d5c"
+                            },
+    "water_scenarios":  {
+                            "scenarios":  [
+                                              {
+                                                  "scenario_id":  "SC001",
+                                                  "location":  "Microsoft owned datacenters - Americas region (fleet average)",
+                                                  "country":  null,
+                                                  "data_status":  "published",
+                                                  "geographic_scope":  "region",
+                                                  "reporting_period":  "2024",
+                                                  "boundary":  "Site (direct) water only: annual water used for humidification and cooling divided by annual IT-equipment kWh. PUE = total facility energy / IT-equipment energy. Microsoft fully owned and controlled datacenters operational for 12 months; reporting period 1 Jul 2023 - 30 Jun 2024. Excludes indirect electricity-generation water.",
+                                                  "source":  {
+                                                                 "wue_source":  "Microsoft Datacenters, \u0027Measuring energy and water efficiency for Microsoft datacenters\u0027, https://datacenters.microsoft.com/sustainability/efficiency/ (page modified 2026-03-10; table row \u0027Americas\u0027, FY24)",
+                                                                 "pue_source":  "Microsoft Datacenters, \u0027Measuring energy and water efficiency for Microsoft datacenters\u0027, https://datacenters.microsoft.com/sustainability/efficiency/ (page modified 2026-03-10; table row \u0027Americas\u0027, FY24)",
+                                                                 "wcf_source":  "Not available: no electricity water-consumption factor matched to this location and year was supplied or verified. A US value must not be used for India."
+                                                             },
+                                                  "wue_metric_type":  "unconfirmed",
+                                                  "wue_l_per_kwh":  0.38,
+                                                  "pue":  1.16,
+                                                  "grid_wcf_l_per_kwh":  null
+                                              },
+                                              {
+                                                  "scenario_id":  "SC002",
+                                                  "location":  "Microsoft owned datacenters - Virginia (state-level average)",
+                                                  "country":  "United States",
+                                                  "data_status":  "published",
+                                                  "geographic_scope":  "state",
+                                                  "reporting_period":  "2024",
+                                                  "boundary":  "Site (direct) water only: annual water used for humidification and cooling divided by annual IT-equipment kWh. PUE = total facility energy / IT-equipment energy. Microsoft fully owned and controlled datacenters operational for 12 months; reporting period 1 Jul 2023 - 30 Jun 2024. Excludes indirect electricity-generation water.",
+                                                  "source":  {
+                                                                 "wue_source":  "Microsoft sheet of Operator_Reported_PUE_WUE_2024_2025.xlsx (Zenodo compilation), which cites https://datacenters.microsoft.com/sustainability/efficiency/ (state row, 2024)",
+                                                                 "pue_source":  "Microsoft sheet of Operator_Reported_PUE_WUE_2024_2025.xlsx (Zenodo compilation), which cites https://datacenters.microsoft.com/sustainability/efficiency/ (state row, 2024)",
+                                                                 "wcf_source":  "Not available: no electricity water-consumption factor matched to this location and year was supplied or verified. A US value must not be used for India."
+                                                             },
+                                                  "wue_metric_type":  "unconfirmed",
+                                                  "wue_l_per_kwh":  0.18,
+                                                  "pue":  1.14,
+                                                  "grid_wcf_l_per_kwh":  null
+                                              },
+                                              {
+                                                  "scenario_id":  "SC003",
+                                                  "location":  "Microsoft owned datacenters - Arizona (state-level average)",
+                                                  "country":  "United States",
+                                                  "data_status":  "published",
+                                                  "geographic_scope":  "state",
+                                                  "reporting_period":  "2024",
+                                                  "boundary":  "Site (direct) water only: annual water used for humidification and cooling divided by annual IT-equipment kWh. PUE = total facility energy / IT-equipment energy. Microsoft fully owned and controlled datacenters operational for 12 months; reporting period 1 Jul 2023 - 30 Jun 2024. Excludes indirect electricity-generation water.",
+                                                  "source":  {
+                                                                 "wue_source":  "Microsoft sheet of Operator_Reported_PUE_WUE_2024_2025.xlsx (Zenodo compilation), which cites https://datacenters.microsoft.com/sustainability/efficiency/ (state row, 2024)",
+                                                                 "pue_source":  "Microsoft sheet of Operator_Reported_PUE_WUE_2024_2025.xlsx (Zenodo compilation), which cites https://datacenters.microsoft.com/sustainability/efficiency/ (state row, 2024)",
+                                                                 "wcf_source":  "Not available: no electricity water-consumption factor matched to this location and year was supplied or verified. A US value must not be used for India."
+                                                             },
+                                                  "wue_metric_type":  "unconfirmed",
+                                                  "wue_l_per_kwh":  1.52,
+                                                  "pue":  1.13,
+                                                  "grid_wcf_l_per_kwh":  null
+                                              },
+                                              {
+                                                  "scenario_id":  "SC004",
+                                                  "location":  "ILLUSTRATIVE demo scenario - not a real data centre",
+                                                  "country":  null,
+                                                  "data_status":  "illustrative",
+                                                  "geographic_scope":  "not applicable",
+                                                  "reporting_period":  null,
+                                                  "boundary":  "Not applicable: arithmetic demonstration only. The demo ASSUMES consumption-based WUE and WCF purely so the full calculation can be shown; this is an assumption, not a source-confirmed basis.",
+                                                  "source":  {
+                                                                 "wue_source":  "AquaCompute Build Brief section 3.4 illustrative example; not measured, not published",
+                                                                 "pue_source":  "AquaCompute Build Brief section 3.4 illustrative example; not measured, not published",
+                                                                 "wcf_source":  "AquaCompute Build Brief section 3.4 illustrative example (1.50 L/kWh); not a sourced factor"
+                                                             },
+                                                  "wue_metric_type":  "illustrative_assumption",
+                                                  "wue_l_per_kwh":  0.8,
+                                                  "pue":  1.2,
+                                                  "grid_wcf_l_per_kwh":  1.5
+                                              }
+                                          ],
+                            "request_id":  "3183bc94-ef19-4efb-829b-d562c6e32662"
+                        },
+    "water_account":  {
+                          "inputs":  {
+                                         "it_energy_kwh":  10.0,
+                                         "it_energy_boundary":  "illustrative_demo",
+                                         "derived_from_gpu_prediction":  false
+                                     },
+                          "scenario":  {
+                                           "scenario_id":  "SC004",
+                                           "location":  "ILLUSTRATIVE demo scenario - not a real data centre",
+                                           "country":  null,
+                                           "data_status":  "illustrative",
+                                           "geographic_scope":  "not applicable",
+                                           "reporting_period":  null,
+                                           "boundary":  "Not applicable: arithmetic demonstration only. The demo ASSUMES consumption-based WUE and WCF purely so the full calculation can be shown; this is an assumption, not a source-confirmed basis.",
+                                           "source":  {
+                                                          "wue_source":  "AquaCompute Build Brief section 3.4 illustrative example; not measured, not published",
+                                                          "pue_source":  "AquaCompute Build Brief section 3.4 illustrative example; not measured, not published",
+                                                          "wcf_source":  "AquaCompute Build Brief section 3.4 illustrative example (1.50 L/kWh); not a sourced factor"
+                                                      }
+                                       },
+                          "facility_energy":  {
+                                                  "status":  "illustrative",
+                                                  "value_kwh":  12.0,
+                                                  "formula":  "it_energy_kwh * PUE",
+                                                  "reason":  null
+                                              },
+                          "site_water":  {
+                                             "status":  "illustrative",
+                                             "value_litres":  8.0,
+                                             "formula":  "it_energy_kwh * WUE_site",
+                                             "reason":  null
+                                         },
+                          "indirect_water":  {
+                                                 "status":  "illustrative",
+                                                 "value_litres":  18.0,
+                                                 "formula":  "facility_energy_kwh * grid_WCF_L_per_kWh",
+                                                 "reason":  null
+                                             },
+                          "total_water":  {
+                                              "status":  "illustrative",
+                                              "value_litres":  26.0,
+                                              "formula":  "site_water_litres + indirect_water_litres",
+                                              "reason":  null
+                                          },
+                          "site_withdrawal":  null,
+                          "warnings":  [
+                                           "Illustrative scenario or illustrative IT energy boundary: results are for demonstration only, not measured values."
+                                       ],
+                          "request_id":  "557cb563-461d-4270-8c40-1c3afc1c8c6a"
+                      },
+    "aware_lookup":  {
+                         "status":  "matched",
+                         "resolution":  "basin",
+                         "basin_id":  45858,
+                         "cf":  {
+                                    "value":  5.66,
+                                    "unit":  "m3 world-equivalent per m3",
+                                    "period":  "annual",
+                                    "sector":  "unspecified"
+                                },
+                         "location":  {
+                                          "input_crs":  "EPSG:4326",
+                                          "layer_crs":  "EPSG:4326",
+                                          "is_demonstration_point":  true
+                                      },
+                         "reason":  null,
+                         "warnings":  [
+                                          "Approximate demonstration point, not a facility location."
+                                      ],
+                         "request_id":  "282bdf4a-4cdd-4eb8-9c98-9e9410a7c763"
+                     },
+    "aware_characterize":  {
+                               "status":  "illustrative",
+                               "scarcity_footprint":  {
+                                                          "value_m3_world_eq":  0.14716,
+                                                          "formula":  "(litres / 1000) x CF"
+                                                      },
+                               "cf":  {
+                                          "value":  5.66,
+                                          "unit":  "m3 world-equivalent per m3",
+                                          "period":  "annual",
+                                          "sector":  "unspecified"
+                                      },
+                               "resolution":  "basin",
+                               "basin_id":  45858,
+                               "location":  {
+                                                "input_crs":  "EPSG:4326",
+                                                "layer_crs":  "EPSG:4326",
+                                                "is_demonstration_point":  true
+                                            },
+                               "reason":  null,
+                               "warnings":  [
+                                                "Approximate demonstration point, not a facility location.",
+                                                "Scarcity footprint uses illustrative demo water consumption, not measured consumption."
+                                            ],
+                               "request_id":  "9debe5d7-9e40-4347-b148-8c28756c23c4"
+                           },
+    "router_route":  {
+                         "status":  "mock",
+                         "mock":  true,
+                         "result":  {
+                                        "echo":  {
+                                                     "job_id":  "live-001"
+                                                 }
+                                    },
+                         "warnings":  [
+                                          "Mock adapter. No routing was performed."
+                                      ],
+                         "request_id":  "8a656ef2-e8a0-44bf-a22b-07ab7537b8b7"
+                     },
+    "analysis_combined":  {
+                              "gpu_energy":  {
+                                                 "status":  "predicted",
+                                                 "result":  {
+                                                                "gpu_energy":  {
+                                                                                   "value_kwh":  0.467871,
+                                                                                   "formula":  "mean_gpu_power_w * duration_seconds / 3_600_000",
+                                                                                   "boundary":  "GPU components only. Not complete IT energy.",
+                                                                                   "is_complete_it_energy":  false,
+                                                                                   "empirical_validation_error":  {
+                                                                                                                      "lower_kwh":  0.301493,
+                                                                                                                      "upper_kwh":  0.634248,
+                                                                                                                      "caveat":  "Scaled from the 90th-percentile leave-one-session-out empirical validation range under a steady-power assumption; NOT a confidence interval or guarantee."
+                                                                                                                  }
+                                                                               },
+                                                                "power":  {
+                                                                              "prediction":  {
+                                                                                                 "mean_gpu_power_w":  1871.484,
+                                                                                                 "boundary":  "Sum of 8 GPU board power readings. Excludes CPU, memory, networking, cooling and facility overhead.",
+                                                                                                 "gpu_count":  8
+                                                                                             },
+                                                                              "empirical_validation_error":  {
+                                                                                                                 "basis":  "leave_one_session_out_abs_error_p90",
+                                                                                                                 "n_sessions":  32,
+                                                                                                                 "statistic":  "90th_percentile_absolute_error",
+                                                                                                                 "scope":  "pooled",
+                                                                                                                 "lower_w":  1205.974,
+                                                                                                                 "upper_w":  2536.993,
+                                                                                                                 "display_text":  "Empirical validation range (90th pct LOSO abs error, pooled, n=32): 1206.0 to 2537.0 W (Â±665.5 W)",
+                                                                                                                 "caveat":  "Empirical validation range from leave-one-session-out out-of-fold absolute errors; NOT a confidence interval, prediction interval, or guarantee. Errors for new configurations are expected to be larger."
+                                                                                                             },
+                                                                              "input_check":  {
+                                                                                                  "support_status":  "supported",
+                                                                                                  "warnings":  [
+
+                                                                                                               ]
+                                                                                              },
+                                                                              "model":  {
+                                                                                            "model_id":  "aquacompute-node-gpu-power-gradient_boosting",
+                                                                                            "version":  "1.0.0",
+                                                                                            "trained_on":  "32 unique Node_Dataset sessions (8-GPU H100 and B200)",
+                                                                                            "region_note":  "Global workload model; not trained or validated on India-specific workloads."
+                                                                                        },
+                                                                              "mock":  false
+                                                                          },
+                                                                "input_check":  {
+                                                                                    "support_status":  "supported",
+                                                                                    "warnings":  [
+
+                                                                                                 ]
+                                                                                },
+                                                                "warnings":  [
+                                                                                 "Assumes steady average 8-GPU power over the requested duration."
+                                                                             ]
+                                                            }
+                                             },
+                              "water":  {
+                                            "status":  "illustrative",
+                                            "result":  {
+                                                           "inputs":  {
+                                                                          "it_energy_kwh":  10.0,
+                                                                          "it_energy_boundary":  "illustrative_demo",
+                                                                          "derived_from_gpu_prediction":  false
+                                                                      },
+                                                           "scenario":  {
+                                                                            "scenario_id":  "SC004",
+                                                                            "location":  "ILLUSTRATIVE demo scenario - not a real data centre",
+                                                                            "country":  null,
+                                                                            "data_status":  "illustrative",
+                                                                            "geographic_scope":  "not applicable",
+                                                                            "reporting_period":  null,
+                                                                            "boundary":  "Not applicable: arithmetic demonstration only. The demo ASSUMES consumption-based WUE and WCF purely so the full calculation can be shown; this is an assumption, not a source-confirmed basis.",
+                                                                            "source":  {
+                                                                                           "wue_source":  "AquaCompute Build Brief section 3.4 illustrative example; not measured, not published",
+                                                                                           "pue_source":  "AquaCompute Build Brief section 3.4 illustrative example; not measured, not published",
+                                                                                           "wcf_source":  "AquaCompute Build Brief section 3.4 illustrative example (1.50 L/kWh); not a sourced factor"
+                                                                                       }
+                                                                        },
+                                                           "facility_energy":  {
+                                                                                   "status":  "illustrative",
+                                                                                   "value_kwh":  12.0,
+                                                                                   "formula":  "it_energy_kwh * PUE",
+                                                                                   "reason":  null
+                                                                               },
+                                                           "site_water":  {
+                                                                              "status":  "illustrative",
+                                                                              "value_litres":  8.0,
+                                                                              "formula":  "it_energy_kwh * WUE_site",
+                                                                              "reason":  null
+                                                                          },
+                                                           "indirect_water":  {
+                                                                                  "status":  "illustrative",
+                                                                                  "value_litres":  18.0,
+                                                                                  "formula":  "facility_energy_kwh * grid_WCF_L_per_kWh",
+                                                                                  "reason":  null
+                                                                              },
+                                                           "total_water":  {
+                                                                               "status":  "illustrative",
+                                                                               "value_litres":  26.0,
+                                                                               "formula":  "site_water_litres + indirect_water_litres",
+                                                                               "reason":  null
+                                                                           },
+                                                           "site_withdrawal":  null,
+                                                           "warnings":  [
+                                                                            "Illustrative scenario or illustrative IT energy boundary: results are for demonstration only, not measured values."
+                                                                        ]
+                                                       }
+                                        },
+                              "scarcity":  {
+                                               "status":  "illustrative",
+                                               "result":  {
+                                                              "status":  "illustrative",
+                                                              "scarcity_footprint":  {
+                                                                                         "value_m3_world_eq":  0.14716,
+                                                                                         "formula":  "(litres / 1000) x CF"
+                                                                                     },
+                                                              "cf":  {
+                                                                         "value":  5.66,
+                                                                         "unit":  "m3 world-equivalent per m3",
+                                                                         "period":  "annual",
+                                                                         "sector":  "unspecified"
+                                                                     },
+                                                              "resolution":  "basin",
+                                                              "basin_id":  45858,
+                                                              "location":  {
+                                                                               "input_crs":  "EPSG:4326",
+                                                                               "layer_crs":  "EPSG:4326",
+                                                                               "is_demonstration_point":  true
+                                                                           },
+                                                              "reason":  null,
+                                                              "warnings":  [
+                                                                               "Approximate demonstration point, not a facility location.",
+                                                                               "Scarcity footprint uses illustrative demo water consumption, not measured consumption."
+                                                                           ]
+                                                          }
+                                           },
+                              "integrity":  {
+                                                "gpu_energy_used_in_water_calculation":  false,
+                                                "gpu_energy_is_complete_it_energy":  false
+                                            },
+                              "request_id":  "d79b006e-fd88-49c3-80fd-39a52ebfc272"
+                          }
+}

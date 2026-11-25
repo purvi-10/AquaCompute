@@ -1,0 +1,16 @@
+{
+  "endpoint": "GET /api/v1/health",
+  "status_code": 200,
+  "request": null,
+  "response": {
+    "status": "ok",
+    "contract_version": "1.0",
+    "modules": {
+      "model": "ready",
+      "water": "ready",
+      "aware": "ready",
+      "router": "mock"
+    },
+    "request_id": "4622fb7c-69f8-4258-9f21-76f6c633eb4c"
+  }
+}

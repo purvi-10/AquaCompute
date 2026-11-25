@@ -1,0 +1,59 @@
+{
+  "endpoint": "POST /api/v1/water/account",
+  "status_code": 200,
+  "request": {
+    "scenario_id": "SC004",
+    "it_energy_kwh": 10.0,
+    "it_energy_boundary": "illustrative_demo"
+  },
+  "response": {
+    "inputs": {
+      "it_energy_kwh": 10.0,
+      "it_energy_boundary": "illustrative_demo",
+      "derived_from_gpu_prediction": false
+    },
+    "scenario": {
+      "scenario_id": "SC004",
+      "location": "ILLUSTRATIVE demo scenario - not a real data centre",
+      "country": null,
+      "data_status": "illustrative",
+      "geographic_scope": "not applicable",
+      "reporting_period": null,
+      "boundary": "Not applicable: arithmetic demonstration only. The demo ASSUMES consumption-based WUE and WCF purely so the full calculation can be shown; this is an assumption, not a source-confirmed basis.",
+      "source": {
+        "wue_source": "AquaCompute Build Brief section 3.4 illustrative example; not measured, not published",
+        "pue_source": "AquaCompute Build Brief section 3.4 illustrative example; not measured, not published",
+        "wcf_source": "AquaCompute Build Brief section 3.4 illustrative example (1.50 L/kWh); not a sourced factor"
+      }
+    },
+    "facility_energy": {
+      "status": "illustrative",
+      "value_kwh": 12.0,
+      "formula": "it_energy_kwh * PUE",
+      "reason": null
+    },
+    "site_water": {
+      "status": "illustrative",
+      "value_litres": 8.0,
+      "formula": "it_energy_kwh * WUE_site",
+      "reason": null
+    },
+    "indirect_water": {
+      "status": "illustrative",
+      "value_litres": 18.0,
+      "formula": "facility_energy_kwh * grid_WCF_L_per_kWh",
+      "reason": null
+    },
+    "total_water": {
+      "status": "illustrative",
+      "value_litres": 26.0,
+      "formula": "site_water_litres + indirect_water_litres",
+      "reason": null
+    },
+    "site_withdrawal": null,
+    "warnings": [
+      "Illustrative scenario or illustrative IT energy boundary: results are for demonstration only, not measured values."
+    ],
+    "request_id": "40a511f5-3567-4a86-b8bc-62ba5cc572c4"
+  }
+}
