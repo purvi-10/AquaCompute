@@ -232,6 +232,7 @@ data/processed/
 *.joblib
 models/*.joblib
 models/*.pkl
+models/*.json
 *.csv
 !data/manifest/
 !data/manifest/*.csv

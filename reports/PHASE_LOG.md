@@ -4,7 +4,7 @@ Checklist of phases:
 - [x] Phase 0: Workspace and environment
 - [x] Phase 1: Dataset inspection
 - [x] Phase 2: Data preprocessing
-- [ ] Phase 3: ML prediction engine
+- [x] Phase 3: ML prediction engine
 - [ ] Phase 4: GPU energy estimation
 - [ ] Phase 5: Water accounting engine
 - [ ] Phase 6: AWARE water-scarcity engine
@@ -86,3 +86,27 @@ Checklist of phases:
   - `AquaCompute\.venv\Scripts\python.exe -m pytest AquaCompute\tests\data -v`: **7 passed, 0 failed, 0 skipped**.
 - **Known issues and blockers:** None.
 - **Next phase:** Phase 3 — ML prediction engine.
+
+---
+
+## Phase 3: ML prediction engine
+- **Status:** COMPLETE
+- **Files created or modified:**
+  - `ml/eda/run_eda.py`, `reports/eda/eda_summary.md`, `reports/eda/*.png`
+  - `ml/evaluation/config.py`, `ml/evaluation/evaluate.py`
+  - `ml/training/train.py`, `reports/phase3_model_evaluation.md`
+  - `app/errors.py`, `app/services/estimators.py`, `app/services/model_loader.py`, `app/services/input_validation.py`, `app/services/prediction_service.py`
+  - `tests/unit/test_phase3_model_and_validation.py`, `.gitignore`
+  - Local untracked model artefacts: `models/gpu_power_model.joblib`, `models/gpu_power_model_metadata.json`
+- **Work completed:**
+  - Generated Phase 3 EDA plots and summary (`reports/eda/eda_summary.md`) with `OBSERVATION`/`HYPOTHESIS` labels and explicit data limits.
+  - Pre-declared LOSO-CV (32 folds), seed (`42`), bootstrap (`2000` resamples), 90th-percentile empirical error band, and simplicity-first selection rule in `ml/evaluation/config.py`.
+  - Evaluated `global_mean` (MAE 1153.67 W), `group_mean` (MAE 778.45 W), `ridge` (MAE 487.29 W), `random_forest` (MAE 511.89 W), and `gradient_boosting` (MAE 281.62 W [185.29, 385.46], RMSE 404.34 W, MAPE 9.58%, R² 0.8996). Selected `gradient_boosting` (paired diff vs `group_mean`: -496.83 W [-622.50, -371.90]); `pooled` p90 abs error band = 665.51 W (`diff_ratio` = 0.196 < 0.25).
+  - Fitted final pipeline on all 32 unique Node sessions, saved model + metadata with SHA-256 and `supported_domain`.
+  - Implemented runtime `model_loader` (checksum & library check, zero `ml/` imports), strict `input_validation`, and `prediction_service`.
+- **Tests executed & actual results:**
+  - `AquaCompute\.venv\Scripts\python.exe AquaCompute\ml\eda\run_eda.py`: exited 0.
+  - `AquaCompute\.venv\Scripts\python.exe AquaCompute\ml\training\train.py`: exited 0.
+  - `AquaCompute\.venv\Scripts\python.exe -m pytest AquaCompute\tests\unit\test_phase3_model_and_validation.py -v`: **6 passed, 0 failed, 0 skipped**.
+- **Known issues and blockers:** None (leave-one-hardware-out MAE is ~941-965 W, confirming runtime must reject unsupported hardware/combinations).
+- **Next phase:** Phase 4 — GPU energy estimation.
