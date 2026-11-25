@@ -6,7 +6,7 @@ Checklist of phases:
 - [x] Phase 2: Data preprocessing
 - [x] Phase 3: ML prediction engine
 - [x] Phase 4: GPU energy estimation
-- [ ] Phase 5: Water accounting engine
+- [x] Phase 5: Water accounting engine
 - [ ] Phase 6: AWARE water-scarcity engine
 - [ ] Phase 7: FastAPI backend
 - [ ] Phase 8: Router and frontend integration readiness
@@ -125,3 +125,19 @@ Checklist of phases:
   - `AquaCompute\.venv\Scripts\python.exe -m pytest AquaCompute\tests\unit\test_phase4_energy.py -v`: **10 passed, 0 failed, 0 skipped**.
 - **Known issues and blockers:** None.
 - **Next phase:** Phase 5 — Water accounting engine.
+
+---
+
+## Phase 5: Water accounting engine
+- **Status:** COMPLETE
+- **Files created or modified:**
+  - `app/services/water_service.py`
+  - `tests/unit/test_phase5_water.py`
+  - `reports/PHASE_LOG.md`
+- **Work completed:**
+  - Implemented `load_water_scenarios` and `WaterService` using real columns from `infrastructure_water_factors (3).csv` (`scenario_id`, `WUE_L_per_kWh`, `WUE_metric_type`, `PUE`, `grid_WCF_L_per_kWh`, `geographic_scope`, `measurement_boundary`, `data_status`, `factor_year`, sources).
+  - Enforced `it_energy_boundary` (`full_it_equipment` | `illustrative_demo` only -> `IT_ENERGY_BOUNDARY_REJECTED` otherwise), `UNKNOWN_SCENARIO` (404), null PUE/WCF unavailability, `unconfirmed_basis` handling, separate `site_withdrawal` reporting, anti-double-counting when boundary includes indirect water, and `illustrative` labeling.
+- **Tests executed & actual results:**
+  - `AquaCompute\.venv\Scripts\python.exe -m pytest AquaCompute\tests\unit\test_phase5_water.py -v`: **4 passed, 0 failed, 0 skipped** (including real CSV tests for `SC001` and `SC004`).
+- **Known issues and blockers:** None (real CSV contains no verified Indian infrastructure factors; `SC001`–`SC003` have unconfirmed WUE basis and null WCF).
+- **Next phase:** Phase 6 — AWARE water-scarcity engine.
