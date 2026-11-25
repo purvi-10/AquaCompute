@@ -37,3 +37,27 @@ Checklist of phases:
 - **Known issues and blockers:**
   - Workload datasets are packaged inside `High-resolution-AI-Data-Center-Training-Workloads-Dataset_FigShare.zip` under `C:\AquaComputeData\raw\` rather than extracted directories; Phase 1 will inspect and hash directly from the zip read-only without modifying `raw/`.
 - **Next phase:** Phase 1 — Dataset inspection.
+
+---
+
+## Phase 1: Dataset inspection
+- **Status:** COMPLETE
+- **Files created or modified:**
+  - `ml/data_processing/workload_reader.py`
+  - `ml/data_processing/inspect_datasets.py`
+  - `scripts/verify_data.py`
+  - `data/manifest/raw_manifest.csv`, `data/manifest/duplicates.csv`, `data/manifest/unique_sessions.csv`, `data/manifest/raw_assets_manifest.csv`
+  - `reports/phase1_inventory.md`
+  - `tests/data/test_phase1_manifest.py`
+- **Work completed:**
+  - Built streamed SHA-256 manifests directly from `High-resolution-AI-Data-Center-Training-Workloads-Dataset_FigShare.zip` and raw assets in `C:\AquaComputeData\raw` without modifying `raw/`.
+  - Confirmed 95 CSV paths (42 Node, 53 Single_Machine), 23 byte-identical duplicates, and 72 unique sessions (32 Node_Dataset, 40 Single_Machine_Dataset) using lexicographically first canonical paths.
+  - Inspected all 32 Node sessions (all 45,000 rows, 61 columns, `cpu_power_W` & `cpu_temp_C` always empty, 0 GPU power nulls, 0 duplicate timestamps, 1 gap > 1s (`2.7709s` in `NODE_010`), single-GPU range `114.50 W`–`1069.53 W`) and all 40 Single_Machine sessions separately (`latin-1`, 2 footer/non-ts rows per file, `DD.MM.YYYY`).
+  - Inspected `infrastructure_water_factors (3).csv` (4 scenarios: `SC001`–`SC003` published/unconfirmed WUE/null WCF, `SC004` illustrative), both AWARE workbooks, and `AWARE20_Native_CFs_geospatial.gpkg` (CRS `EPSG:4326`, FID `Basin_ID`, 11,661 polygons, 9,406 matching Native workbook, 2,255 null-factor polygons).
+  - Documented full findings and Audit Comparison in `reports/phase1_inventory.md`.
+- **Tests executed & actual results:**
+  - `AquaCompute\.venv\Scripts\python.exe AquaCompute\ml\data_processing\inspect_datasets.py`: exited 0 (`95 raw CSVs, 23 duplicates, 72 unique sessions (32 Node, 40 Single_Machine)`).
+  - `AquaCompute\.venv\Scripts\python.exe AquaCompute\scripts\verify_data.py`: exited 0 (`Data verification PASSED`).
+  - `AquaCompute\.venv\Scripts\python.exe -m pytest AquaCompute\tests\data\test_phase1_manifest.py -v`: **2 passed, 0 failed, 0 skipped**.
+- **Known issues and blockers:** None.
+- **Next phase:** Phase 2 — Data preprocessing.
