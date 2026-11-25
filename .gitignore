@@ -221,3 +221,19 @@ __marimo__/
 
 # Streamlit
 .streamlit/secrets.toml
+
+# AquaCompute additions
+.data/
+data/raw/
+data/processed/
+*.parquet
+*.gpkg
+*.zip
+*.joblib
+models/*.joblib
+models/*.pkl
+*.csv
+!data/manifest/*.csv
+!data/reference/*.csv
+.env.*
+!.env.example
