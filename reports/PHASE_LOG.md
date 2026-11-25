@@ -9,7 +9,7 @@ Checklist of phases:
 - [x] Phase 5: Water accounting engine
 - [x] Phase 6: AWARE water-scarcity engine
 - [x] Phase 7: FastAPI backend
-- [ ] Phase 8: Router and frontend integration readiness
+- [x] Phase 8: Router and frontend integration readiness
 - [ ] Phase 9: Testing and debugging
 - [ ] Phase 10: Demonstration readiness
 
@@ -183,3 +183,22 @@ Checklist of phases:
   - Live `uvicorn` + `Invoke-RestMethod` across all 11 endpoints: exited 0 (`LIVE_UVICORN_OK endpoints=11`).
 - **Known issues and blockers:** Note: in this Windows environment, `TestClient` / `uvicorn` require unsandboxed execution because the sandbox blocks local loopback socket creation.
 - **Next phase:** Phase 8 — Router and frontend integration readiness.
+
+---
+
+## Phase 8: Router and frontend integration readiness
+- **Status:** COMPLETE WITH LIMITATIONS (Router teammate interface `docs/router_interface.md` not yet supplied; `MockRouterClient` active and `RealRouterClient` raises `MODULE_UNAVAILABLE`; frontend teammate integration awaiting frontend connection.)
+- **Files created or modified:**
+  - `docs/router_interface.md`, `docs/frontend_integration.md`, `docs/integration_issues.md`
+  - `scripts/smoke_test.py`
+  - `tests/api/test_cors.py`, `tests/unit/test_phase8_router_adapter.py`
+  - `reports/PHASE_LOG.md`
+- **Work completed:**
+  - Documented the teammate router contract collection template and swap checklist in `docs/router_interface.md` and frontend integration & mandatory scientific display rules in `docs/frontend_integration.md`.
+  - Created `scripts/smoke_test.py` testing all 14 valid/invalid checks against a live FastAPI server.
+  - Verified CORS origin enforcement (`http://localhost:3000`, `http://localhost:5173` allowed; disallowed origins rejected) and router adapter mode switching (`mock` vs `real` stub).
+- **Tests executed & actual results:**
+  - `AquaCompute\.venv\Scripts\python.exe -m pytest AquaCompute\tests\api\test_cors.py AquaCompute\tests\unit\test_phase8_router_adapter.py -v`: **2 passed, 0 failed, 0 skipped**.
+  - Live `uvicorn` + `scripts\smoke_test.py --base-url http://127.0.0.1:8010`: **14/14 checks PASS, 0 failures**.
+- **Known issues and blockers:** Real router integration pending teammate completion of `docs/router_interface.md`.
+- **Next phase:** Phase 9 — Testing and debugging.
