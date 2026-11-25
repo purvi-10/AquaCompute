@@ -10,7 +10,7 @@ Checklist of phases:
 - [x] Phase 6: AWARE water-scarcity engine
 - [x] Phase 7: FastAPI backend
 - [x] Phase 8: Router and frontend integration readiness
-- [ ] Phase 9: Testing and debugging
+- [x] Phase 9: Testing and debugging
 - [ ] Phase 10: Demonstration readiness
 
 ---
@@ -202,3 +202,22 @@ Checklist of phases:
   - Live `uvicorn` + `scripts\smoke_test.py --base-url http://127.0.0.1:8010`: **14/14 checks PASS, 0 failures**.
 - **Known issues and blockers:** Real router integration pending teammate completion of `docs/router_interface.md`.
 - **Next phase:** Phase 9 — Testing and debugging.
+
+---
+
+## Phase 9: Testing and debugging
+- **Status:** COMPLETE
+- **Files created or modified:**
+  - `tests/e2e/test_e2e_workflow.py`
+  - `scripts/rebuild_pipeline.py`
+  - `docs/examples/*.json` (refreshed after full pipeline rebuild)
+  - `reports/PHASE_LOG.md`
+- **Work completed:**
+  - Implemented `tests/e2e/test_e2e_workflow.py` covering the full 12-part E2E flow (health, options, valid prediction, energy estimate, 422 invalid inputs with no prediction, `SC004` illustrative & `SC001` unconfirmed real water accounting, GPU-only boundary rejection, Bhubaneswar AWARE lookup, refusal of unconfirmed water characterization, combined endpoint with all sections & with model module disabled, and mock router).
+  - Implemented `scripts/rebuild_pipeline.py` rebuilding manifest verification, `node_sessions.parquet`, EDA, LOSO evaluation/training, and OpenAPI export end-to-end (`24.55s` total).
+  - Measured backend startup time: `1330.4 ms` (~1.33 s); verified `git status` contains zero data or model artefacts.
+- **Tests executed & actual results:**
+  - `AquaCompute\.venv\Scripts\python.exe AquaCompute\scripts\rebuild_pipeline.py`: exited 0 (`24.55s`).
+  - `AquaCompute\.venv\Scripts\python.exe -m pytest AquaCompute\tests -v`: **53 passed, 0 failed, 0 skipped** (`21.54s`).
+- **Known issues and blockers:** None for backend/ML; API/E2E tests require unsandboxed execution on Windows due to loopback socket restrictions in the sandbox.
+- **Next phase:** Phase 10 — Demonstration readiness.

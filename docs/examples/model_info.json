@@ -14,6 +14,6 @@
       "sessions observed in 15-minute (~900 s) windows; longer runs assume steady-state average power",
       "empirical validation error range is an out-of-fold percentile spread, not a confidence interval or accuracy guarantee"
     ],
-    "request_id": "db6c6e23-4bc3-4243-a107-9d808c496d71"
+    "request_id": "50d2b4c5-b05a-428f-a6c6-28bbd622e974"
   }
 }

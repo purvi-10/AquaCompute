@@ -60,6 +60,6 @@
       "Assumes steady average 8-GPU power over the requested duration.",
       "Requested duration (3600.0 s) exceeds the 900 s (15-minute) observed training session window; steady-power extrapolation beyond 900 s is unverified."
     ],
-    "request_id": "341ee794-8736-4213-ae43-f64e17c76c06"
+    "request_id": "6d2d37c2-a5ad-4dfa-8629-d5782d8ffc19"
   }
 }
