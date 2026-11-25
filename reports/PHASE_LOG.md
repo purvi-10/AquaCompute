@@ -5,7 +5,7 @@ Checklist of phases:
 - [x] Phase 1: Dataset inspection
 - [x] Phase 2: Data preprocessing
 - [x] Phase 3: ML prediction engine
-- [ ] Phase 4: GPU energy estimation
+- [x] Phase 4: GPU energy estimation
 - [ ] Phase 5: Water accounting engine
 - [ ] Phase 6: AWARE water-scarcity engine
 - [ ] Phase 7: FastAPI backend
@@ -110,3 +110,18 @@ Checklist of phases:
   - `AquaCompute\.venv\Scripts\python.exe -m pytest AquaCompute\tests\unit\test_phase3_model_and_validation.py -v`: **6 passed, 0 failed, 0 skipped**.
 - **Known issues and blockers:** None (leave-one-hardware-out MAE is ~941-965 W, confirming runtime must reject unsupported hardware/combinations).
 - **Next phase:** Phase 4 — GPU energy estimation.
+
+---
+
+## Phase 4: GPU energy estimation
+- **Status:** COMPLETE
+- **Files created or modified:**
+  - `app/services/energy_service.py`
+  - `tests/unit/test_phase4_energy.py`
+  - `reports/PHASE_LOG.md`
+- **Work completed:**
+  - Implemented `compute_gpu_energy_from_power` and `EnergyService.estimate_gpu_energy` (`energy_kwh = power_w * duration_seconds / 3_600_000`, identically scaled empirical error band, steady-power warning, >900 s extrapolation warning, explicit GPU-component-only boundary `is_complete_it_energy=False`, strict rejection of non-positive or >`AQUACOMPUTE_MAX_DURATION_SECONDS` durations, zero coupling to water/PUE/WUE).
+- **Tests executed & actual results:**
+  - `AquaCompute\.venv\Scripts\python.exe -m pytest AquaCompute\tests\unit\test_phase4_energy.py -v`: **10 passed, 0 failed, 0 skipped**.
+- **Known issues and blockers:** None.
+- **Next phase:** Phase 5 — Water accounting engine.
