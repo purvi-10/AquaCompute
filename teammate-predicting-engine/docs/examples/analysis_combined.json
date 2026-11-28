@@ -1,0 +1,162 @@
+{
+  "endpoint": "POST /api/v1/analysis/combined",
+  "status_code": 200,
+  "request": {
+    "workload": {
+      "hardware": "H100",
+      "task": "image_generation",
+      "model_size_level": "128",
+      "batch_size": 128,
+      "image_size": 32
+    },
+    "duration_seconds": 900,
+    "water": {
+      "scenario_id": "SC004",
+      "it_energy_kwh": 10.0,
+      "it_energy_boundary": "illustrative_demo"
+    },
+    "location": {
+      "latitude": 20.296,
+      "longitude": 85.825,
+      "resolution": "basin"
+    }
+  },
+  "response": {
+    "gpu_energy": {
+      "status": "predicted",
+      "result": {
+        "gpu_energy": {
+          "value_kwh": 0.467871,
+          "formula": "mean_gpu_power_w * duration_seconds / 3_600_000",
+          "boundary": "GPU components only. Not complete IT energy.",
+          "is_complete_it_energy": false,
+          "empirical_validation_error": {
+            "lower_kwh": 0.301493,
+            "upper_kwh": 0.634248,
+            "caveat": "Scaled from the 90th-percentile absolute out-of-fold error under a steady-power assumption; empirical historical error statistic, NOT a prediction interval or accuracy guarantee."
+          }
+        },
+        "power": {
+          "prediction": {
+            "mean_gpu_power_w": 1871.484,
+            "boundary": "Sum of 8 GPU board power readings. Excludes CPU, memory, networking, cooling and facility overhead.",
+            "gpu_count": 8
+          },
+          "empirical_validation_error": {
+            "basis": "leave_one_session_out_abs_error_p90",
+            "n_sessions": 32,
+            "statistic": "90th_percentile_absolute_error",
+            "scope": "pooled",
+            "lower_w": 1205.974,
+            "upper_w": 2536.993,
+            "display_text": "90th-percentile absolute out-of-fold error: 665.51 W (pooled, n=32; centered interval 1206.0 to 2537.0 W) \u2014 empirical historical error statistic, not a prediction interval or accuracy guarantee.",
+            "caveat": "90th-percentile absolute out-of-fold error (665.51 W): an empirical historical error statistic from leave-one-session-out validation, NOT a prediction interval, confidence interval, or accuracy guarantee. Errors for new configurations are expected to be larger."
+          },
+          "input_check": {
+            "support_status": "supported",
+            "warnings": []
+          },
+          "model": {
+            "model_id": "aquacompute-node-gpu-power-gradient_boosting",
+            "version": "1.0.0",
+            "trained_on": "32 unique Node_Dataset sessions (8-GPU H100 and B200)",
+            "region_note": "Global workload model; not trained or validated on India-specific workloads."
+          },
+          "mock": false
+        },
+        "input_check": {
+          "support_status": "supported",
+          "warnings": []
+        },
+        "warnings": [
+          "Assumes steady average 8-GPU power over the requested duration."
+        ]
+      }
+    },
+    "water": {
+      "status": "illustrative",
+      "result": {
+        "inputs": {
+          "it_energy_kwh": 10.0,
+          "it_energy_boundary": "illustrative_demo",
+          "derived_from_gpu_prediction": false
+        },
+        "scenario": {
+          "scenario_id": "SC004",
+          "location": "ILLUSTRATIVE demo scenario - not a real data centre",
+          "country": null,
+          "data_status": "illustrative",
+          "geographic_scope": "not applicable",
+          "reporting_period": null,
+          "boundary": "Not applicable: arithmetic demonstration only. The demo ASSUMES consumption-based WUE and WCF purely so the full calculation can be shown; this is an assumption, not a source-confirmed basis.",
+          "source": {
+            "wue_source": "AquaCompute Build Brief section 3.4 illustrative example; not measured, not published",
+            "pue_source": "AquaCompute Build Brief section 3.4 illustrative example; not measured, not published",
+            "wcf_source": "AquaCompute Build Brief section 3.4 illustrative example (1.50 L/kWh); not a sourced factor"
+          }
+        },
+        "facility_energy": {
+          "status": "illustrative",
+          "value_kwh": 12.0,
+          "formula": "it_energy_kwh * PUE",
+          "reason": null
+        },
+        "site_water": {
+          "status": "illustrative",
+          "value_litres": 8.0,
+          "formula": "it_energy_kwh * WUE_site",
+          "reason": null
+        },
+        "indirect_water": {
+          "status": "illustrative",
+          "value_litres": 18.0,
+          "formula": "facility_energy_kwh * grid_WCF_L_per_kWh",
+          "reason": null
+        },
+        "total_water": {
+          "status": "illustrative",
+          "value_litres": 26.0,
+          "formula": "site_water_litres + indirect_water_litres",
+          "reason": null
+        },
+        "site_withdrawal": null,
+        "warnings": [
+          "Illustrative scenario or illustrative IT energy boundary: results are for demonstration only, not measured values."
+        ]
+      }
+    },
+    "scarcity": {
+      "status": "illustrative",
+      "result": {
+        "status": "illustrative",
+        "scarcity_footprint": {
+          "value_m3_world_eq": 0.14716,
+          "formula": "(litres / 1000) x CF"
+        },
+        "cf": {
+          "value": 5.66,
+          "unit": "m3 world-equivalent per m3",
+          "period": "annual",
+          "sector": "unspecified"
+        },
+        "resolution": "basin",
+        "basin_id": 45858,
+        "location": {
+          "input_crs": "EPSG:4326",
+          "layer_crs": "EPSG:4326",
+          "is_demonstration_point": true
+        },
+        "reason": null,
+        "warnings": [
+          "Approximate demonstration point, not a facility location.",
+          "Scarcity footprint uses illustrative demo water consumption, not measured consumption."
+        ]
+      }
+    },
+    "integrity": {
+      "gpu_energy_used_in_water_calculation": false,
+      "gpu_energy_is_complete_it_energy": false
+    },
+    "request_id": "c078fa9e-c6cb-4c9c-93ff-ac56b2fad304"
+  }
+}

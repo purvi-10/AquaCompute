@@ -1,0 +1,33 @@
+.bgContainer {
+  position: fixed;
+  inset: 0;
+  z-index: 0;
+  pointer-events: none;
+  overflow: hidden;
+  background: radial-gradient(ellipse 95% 85% at 68% 36%, #07192E 0%, #040D1B 52%, #02060E 100%);
+}
+
+.subtleGrid {
+  position: absolute;
+  inset: 0;
+  background-image:
+    linear-gradient(rgba(0, 229, 204, 0.022) 1px, transparent 1px),
+    linear-gradient(90deg, rgba(0, 229, 204, 0.022) 1px, transparent 1px);
+  background-size: 56px 56px;
+  mask-image: radial-gradient(ellipse 80% 70% at 50% 45%, black 25%, transparent 100%);
+  -webkit-mask-image: radial-gradient(ellipse 80% 70% at 50% 45%, black 25%, transparent 100%);
+}
+
+.webglMount {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+}
+
+.readabilityVignette {
+  position: absolute;
+  inset: 0;
+  background: linear-gradient(90deg, rgba(2, 6, 14, 0.58) 0%, rgba(2, 6, 14, 0.24) 45%, rgba(2, 6, 14, 0.1) 100%),
+              linear-gradient(0deg, rgba(2, 6, 14, 0.45) 0%, transparent 45%);
+}

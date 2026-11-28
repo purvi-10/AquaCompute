@@ -17,3 +17,15 @@ __pycache__/
 .venv/
 venv/
 ENV/
+
+# Node & Frontend
+node_modules/
+dist/
+dist-ssr/
+*.local
+*.log
+
+# Scratch & OS
+scratch/
+.DS_Store
+Thumbs.db

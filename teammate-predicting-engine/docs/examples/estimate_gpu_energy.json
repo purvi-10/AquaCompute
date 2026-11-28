@@ -1,0 +1,65 @@
+{
+  "endpoint": "POST /api/v1/estimate/gpu-energy",
+  "status_code": 200,
+  "request": {
+    "workload": {
+      "hardware": "B200",
+      "task": "llm_text_generation",
+      "model_size_level": "8B",
+      "batch_size": 16,
+      "sequence_length": 2048,
+      "zero_stage": "z3"
+    },
+    "duration_seconds": 3600
+  },
+  "response": {
+    "gpu_energy": {
+      "value_kwh": 5.248973,
+      "formula": "mean_gpu_power_w * duration_seconds / 3_600_000",
+      "boundary": "GPU components only. Not complete IT energy.",
+      "is_complete_it_energy": false,
+      "empirical_validation_error": {
+        "lower_kwh": 4.583464,
+        "upper_kwh": 5.914483,
+        "caveat": "Scaled from the 90th-percentile absolute out-of-fold error under a steady-power assumption; empirical historical error statistic, NOT a prediction interval or accuracy guarantee."
+      }
+    },
+    "power": {
+      "prediction": {
+        "mean_gpu_power_w": 5248.973,
+        "boundary": "Sum of 8 GPU board power readings. Excludes CPU, memory, networking, cooling and facility overhead.",
+        "gpu_count": 8
+      },
+      "empirical_validation_error": {
+        "basis": "leave_one_session_out_abs_error_p90",
+        "n_sessions": 32,
+        "statistic": "90th_percentile_absolute_error",
+        "scope": "pooled",
+        "lower_w": 4583.464,
+        "upper_w": 5914.483,
+        "display_text": "90th-percentile absolute out-of-fold error: 665.51 W (pooled, n=32; centered interval 4583.5 to 5914.5 W) \u2014 empirical historical error statistic, not a prediction interval or accuracy guarantee.",
+        "caveat": "90th-percentile absolute out-of-fold error (665.51 W): an empirical historical error statistic from leave-one-session-out validation, NOT a prediction interval, confidence interval, or accuracy guarantee. Errors for new configurations are expected to be larger."
+      },
+      "input_check": {
+        "support_status": "supported",
+        "warnings": []
+      },
+      "model": {
+        "model_id": "aquacompute-node-gpu-power-gradient_boosting",
+        "version": "1.0.0",
+        "trained_on": "32 unique Node_Dataset sessions (8-GPU H100 and B200)",
+        "region_note": "Global workload model; not trained or validated on India-specific workloads."
+      },
+      "mock": false
+    },
+    "input_check": {
+      "support_status": "supported",
+      "warnings": []
+    },
+    "warnings": [
+      "Assumes steady average 8-GPU power over the requested duration.",
+      "Requested duration (3600.0 s) exceeds the 900 s (15-minute) observed training session window; steady-power extrapolation beyond 900 s is unverified."
+    ],
+    "request_id": "2a9f1d5c-6d41-4d33-9d24-a37513d8d56f"
+  }
+}

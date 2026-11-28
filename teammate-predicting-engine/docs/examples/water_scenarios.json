@@ -1,0 +1,82 @@
+{
+  "endpoint": "GET /api/v1/water/scenarios",
+  "status_code": 200,
+  "request": null,
+  "response": {
+    "scenarios": [
+      {
+        "scenario_id": "SC001",
+        "location": "Microsoft owned datacenters - Americas region (fleet average)",
+        "country": null,
+        "data_status": "published",
+        "geographic_scope": "region",
+        "reporting_period": "2024",
+        "boundary": "Site (direct) water only: annual water used for humidification and cooling divided by annual IT-equipment kWh. PUE = total facility energy / IT-equipment energy. Microsoft fully owned and controlled datacenters operational for 12 months; reporting period 1 Jul 2023 - 30 Jun 2024. Excludes indirect electricity-generation water.",
+        "source": {
+          "wue_source": "Microsoft Datacenters, 'Measuring energy and water efficiency for Microsoft datacenters', https://datacenters.microsoft.com/sustainability/efficiency/ (page modified 2026-03-10; table row 'Americas', FY24)",
+          "pue_source": "Microsoft Datacenters, 'Measuring energy and water efficiency for Microsoft datacenters', https://datacenters.microsoft.com/sustainability/efficiency/ (page modified 2026-03-10; table row 'Americas', FY24)",
+          "wcf_source": "Not available: no electricity water-consumption factor matched to this location and year was supplied or verified. A US value must not be used for India."
+        },
+        "wue_metric_type": "unconfirmed",
+        "wue_l_per_kwh": 0.38,
+        "pue": 1.16,
+        "grid_wcf_l_per_kwh": null
+      },
+      {
+        "scenario_id": "SC002",
+        "location": "Microsoft owned datacenters - Virginia (state-level average)",
+        "country": "United States",
+        "data_status": "published",
+        "geographic_scope": "state",
+        "reporting_period": "2024",
+        "boundary": "Site (direct) water only: annual water used for humidification and cooling divided by annual IT-equipment kWh. PUE = total facility energy / IT-equipment energy. Microsoft fully owned and controlled datacenters operational for 12 months; reporting period 1 Jul 2023 - 30 Jun 2024. Excludes indirect electricity-generation water.",
+        "source": {
+          "wue_source": "Microsoft sheet of Operator_Reported_PUE_WUE_2024_2025.xlsx (Zenodo compilation), which cites https://datacenters.microsoft.com/sustainability/efficiency/ (state row, 2024)",
+          "pue_source": "Microsoft sheet of Operator_Reported_PUE_WUE_2024_2025.xlsx (Zenodo compilation), which cites https://datacenters.microsoft.com/sustainability/efficiency/ (state row, 2024)",
+          "wcf_source": "Not available: no electricity water-consumption factor matched to this location and year was supplied or verified. A US value must not be used for India."
+        },
+        "wue_metric_type": "unconfirmed",
+        "wue_l_per_kwh": 0.18,
+        "pue": 1.14,
+        "grid_wcf_l_per_kwh": null
+      },
+      {
+        "scenario_id": "SC003",
+        "location": "Microsoft owned datacenters - Arizona (state-level average)",
+        "country": "United States",
+        "data_status": "published",
+        "geographic_scope": "state",
+        "reporting_period": "2024",
+        "boundary": "Site (direct) water only: annual water used for humidification and cooling divided by annual IT-equipment kWh. PUE = total facility energy / IT-equipment energy. Microsoft fully owned and controlled datacenters operational for 12 months; reporting period 1 Jul 2023 - 30 Jun 2024. Excludes indirect electricity-generation water.",
+        "source": {
+          "wue_source": "Microsoft sheet of Operator_Reported_PUE_WUE_2024_2025.xlsx (Zenodo compilation), which cites https://datacenters.microsoft.com/sustainability/efficiency/ (state row, 2024)",
+          "pue_source": "Microsoft sheet of Operator_Reported_PUE_WUE_2024_2025.xlsx (Zenodo compilation), which cites https://datacenters.microsoft.com/sustainability/efficiency/ (state row, 2024)",
+          "wcf_source": "Not available: no electricity water-consumption factor matched to this location and year was supplied or verified. A US value must not be used for India."
+        },
+        "wue_metric_type": "unconfirmed",
+        "wue_l_per_kwh": 1.52,
+        "pue": 1.13,
+        "grid_wcf_l_per_kwh": null
+      },
+      {
+        "scenario_id": "SC004",
+        "location": "ILLUSTRATIVE demo scenario - not a real data centre",
+        "country": null,
+        "data_status": "illustrative",
+        "geographic_scope": "not applicable",
+        "reporting_period": null,
+        "boundary": "Not applicable: arithmetic demonstration only. The demo ASSUMES consumption-based WUE and WCF purely so the full calculation can be shown; this is an assumption, not a source-confirmed basis.",
+        "source": {
+          "wue_source": "AquaCompute Build Brief section 3.4 illustrative example; not measured, not published",
+          "pue_source": "AquaCompute Build Brief section 3.4 illustrative example; not measured, not published",
+          "wcf_source": "AquaCompute Build Brief section 3.4 illustrative example (1.50 L/kWh); not a sourced factor"
+        },
+        "wue_metric_type": "illustrative_assumption",
+        "wue_l_per_kwh": 0.8,
+        "pue": 1.2,
+        "grid_wcf_l_per_kwh": 1.5
+      }
+    ],
+    "request_id": "213d29fe-39e0-46c9-819e-841f91a00148"
+  }
+}

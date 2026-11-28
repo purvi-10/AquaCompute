@@ -1,0 +1,1921 @@
+{
+  "openapi": "3.1.0",
+  "info": {
+    "title": "AquaCompute Backend API",
+    "description": "Global AI data-centre GPU power, GPU energy, water accounting, and AWARE scarcity characterization API.",
+    "version": "1.0"
+  },
+  "paths": {
+    "/api/v1/health": {
+      "get": {
+        "tags": [
+          "health"
+        ],
+        "summary": "Health Check",
+        "operationId": "health_check_api_v1_health_get",
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HealthResponse"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/model/info": {
+      "get": {
+        "tags": [
+          "model-and-energy"
+        ],
+        "summary": "Get Model Info",
+        "operationId": "get_model_info_api_v1_model_info_get",
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ModelInfoResponse"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/model/options": {
+      "get": {
+        "tags": [
+          "model-and-energy"
+        ],
+        "summary": "Get Model Options",
+        "operationId": "get_model_options_api_v1_model_options_get",
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ModelOptionsResponse"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/predict/gpu-power": {
+      "post": {
+        "tags": [
+          "model-and-energy"
+        ],
+        "summary": "Predict Gpu Power",
+        "operationId": "predict_gpu_power_api_v1_predict_gpu_power_post",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/PredictGpuPowerRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PredictGpuPowerResponse"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/estimate/gpu-energy": {
+      "post": {
+        "tags": [
+          "model-and-energy"
+        ],
+        "summary": "Estimate Gpu Energy",
+        "operationId": "estimate_gpu_energy_api_v1_estimate_gpu_energy_post",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/EstimateGpuEnergyRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/EstimateGpuEnergyResponse"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/water/scenarios": {
+      "get": {
+        "tags": [
+          "water"
+        ],
+        "summary": "List Water Scenarios",
+        "operationId": "list_water_scenarios_api_v1_water_scenarios_get",
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/WaterScenariosResponse"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/water/account": {
+      "post": {
+        "tags": [
+          "water"
+        ],
+        "summary": "Account Water",
+        "operationId": "account_water_api_v1_water_account_post",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/WaterAccountRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/WaterAccountResponse"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/aware/lookup": {
+      "post": {
+        "tags": [
+          "aware"
+        ],
+        "summary": "Aware Lookup",
+        "operationId": "aware_lookup_api_v1_aware_lookup_post",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/AwareLocationRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AwareLookupResponse"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/aware/characterize": {
+      "post": {
+        "tags": [
+          "aware"
+        ],
+        "summary": "Aware Characterize",
+        "operationId": "aware_characterize_api_v1_aware_characterize_post",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/AwareCharacterizeRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AwareCharacterizeResponse"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/router/route": {
+      "post": {
+        "tags": [
+          "router"
+        ],
+        "summary": "Route Workload",
+        "operationId": "route_workload_api_v1_router_route_post",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/RouterRouteRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/RouterRouteResponse"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/analysis/combined": {
+      "post": {
+        "tags": [
+          "analysis"
+        ],
+        "summary": "Combined Analysis",
+        "operationId": "combined_analysis_api_v1_analysis_combined_post",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/CombinedAnalysisRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/CombinedAnalysisResponse"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    }
+  },
+  "components": {
+    "schemas": {
+      "AwareCFBlock": {
+        "properties": {
+          "value": {
+            "type": "number",
+            "title": "Value"
+          },
+          "unit": {
+            "type": "string",
+            "title": "Unit"
+          },
+          "period": {
+            "type": "string",
+            "title": "Period"
+          },
+          "sector": {
+            "type": "string",
+            "title": "Sector"
+          }
+        },
+        "type": "object",
+        "required": [
+          "value",
+          "unit",
+          "period",
+          "sector"
+        ],
+        "title": "AwareCFBlock"
+      },
+      "AwareCharacterizeRequest": {
+        "properties": {
+          "water_consumed_litres": {
+            "type": "number",
+            "title": "Water Consumed Litres"
+          },
+          "water_basis": {
+            "type": "string",
+            "title": "Water Basis",
+            "description": "Must be 'confirmed_consumption' or 'illustrative_demo'."
+          },
+          "location": {
+            "$ref": "#/components/schemas/AwareLocationRequest"
+          }
+        },
+        "type": "object",
+        "required": [
+          "water_consumed_litres",
+          "water_basis",
+          "location"
+        ],
+        "title": "AwareCharacterizeRequest",
+        "example": {
+          "location": {
+            "latitude": 20.296,
+            "longitude": 85.825,
+            "resolution": "basin"
+          },
+          "water_basis": "illustrative_demo",
+          "water_consumed_litres": 26.0
+        }
+      },
+      "AwareCharacterizeResponse": {
+        "properties": {
+          "status": {
+            "type": "string",
+            "title": "Status"
+          },
+          "scarcity_footprint": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/ScarcityFootprintBlock"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "cf": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/AwareCFBlock"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "resolution": {
+            "type": "string",
+            "title": "Resolution"
+          },
+          "basin_id": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Basin Id"
+          },
+          "location": {
+            "$ref": "#/components/schemas/AwareLocationMeta"
+          },
+          "reason": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Reason"
+          },
+          "warnings": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array",
+            "title": "Warnings"
+          },
+          "request_id": {
+            "type": "string",
+            "title": "Request Id"
+          }
+        },
+        "type": "object",
+        "required": [
+          "status",
+          "resolution",
+          "location",
+          "warnings",
+          "request_id"
+        ],
+        "title": "AwareCharacterizeResponse"
+      },
+      "AwareLocationMeta": {
+        "properties": {
+          "input_crs": {
+            "type": "string",
+            "title": "Input Crs"
+          },
+          "layer_crs": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Layer Crs"
+          },
+          "is_demonstration_point": {
+            "type": "boolean",
+            "title": "Is Demonstration Point"
+          }
+        },
+        "type": "object",
+        "required": [
+          "input_crs",
+          "is_demonstration_point"
+        ],
+        "title": "AwareLocationMeta"
+      },
+      "AwareLocationRequest": {
+        "properties": {
+          "latitude": {
+            "type": "number",
+            "title": "Latitude"
+          },
+          "longitude": {
+            "type": "number",
+            "title": "Longitude"
+          },
+          "month": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Month",
+            "description": "Optional month 1..12; annual if omitted."
+          },
+          "resolution": {
+            "type": "string",
+            "title": "Resolution",
+            "description": "'basin' (default) or 'subnational_fallback'.",
+            "default": "basin"
+          },
+          "country": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Country",
+            "description": "Only for subnational_fallback."
+          },
+          "region": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Region",
+            "description": "Only for subnational_fallback."
+          }
+        },
+        "type": "object",
+        "required": [
+          "latitude",
+          "longitude"
+        ],
+        "title": "AwareLocationRequest",
+        "example": {
+          "latitude": 20.296,
+          "longitude": 85.825,
+          "resolution": "basin"
+        }
+      },
+      "AwareLookupResponse": {
+        "properties": {
+          "status": {
+            "type": "string",
+            "enum": [
+              "matched",
+              "unavailable"
+            ],
+            "title": "Status"
+          },
+          "resolution": {
+            "type": "string",
+            "title": "Resolution"
+          },
+          "basin_id": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Basin Id"
+          },
+          "cf": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/AwareCFBlock"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "location": {
+            "$ref": "#/components/schemas/AwareLocationMeta"
+          },
+          "reason": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Reason"
+          },
+          "warnings": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array",
+            "title": "Warnings"
+          },
+          "request_id": {
+            "type": "string",
+            "title": "Request Id"
+          }
+        },
+        "type": "object",
+        "required": [
+          "status",
+          "resolution",
+          "location",
+          "warnings",
+          "request_id"
+        ],
+        "title": "AwareLookupResponse"
+      },
+      "CombinedAnalysisRequest": {
+        "properties": {
+          "workload": {
+            "anyOf": [
+              {
+                "additionalProperties": true,
+                "type": "object"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Workload"
+          },
+          "duration_seconds": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Duration Seconds"
+          },
+          "water": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/WaterAccountRequest"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "location": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/AwareLocationRequest"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          }
+        },
+        "type": "object",
+        "title": "CombinedAnalysisRequest",
+        "example": {
+          "duration_seconds": 900,
+          "location": {
+            "latitude": 20.296,
+            "longitude": 85.825,
+            "resolution": "basin"
+          },
+          "water": {
+            "it_energy_boundary": "illustrative_demo",
+            "it_energy_kwh": 10.0,
+            "scenario_id": "SC004"
+          },
+          "workload": {
+            "batch_size": 128,
+            "hardware": "H100",
+            "image_size": 32,
+            "model_size_level": "128",
+            "task": "image_generation"
+          }
+        }
+      },
+      "CombinedAnalysisResponse": {
+        "properties": {
+          "gpu_energy": {
+            "$ref": "#/components/schemas/CombinedSection"
+          },
+          "water": {
+            "$ref": "#/components/schemas/CombinedSection"
+          },
+          "scarcity": {
+            "$ref": "#/components/schemas/CombinedSection"
+          },
+          "integrity": {
+            "$ref": "#/components/schemas/IntegrityBlock"
+          },
+          "request_id": {
+            "type": "string",
+            "title": "Request Id"
+          }
+        },
+        "type": "object",
+        "required": [
+          "gpu_energy",
+          "water",
+          "scarcity",
+          "integrity",
+          "request_id"
+        ],
+        "title": "CombinedAnalysisResponse"
+      },
+      "CombinedSection": {
+        "properties": {
+          "status": {
+            "type": "string",
+            "title": "Status"
+          },
+          "result": {
+            "anyOf": [
+              {
+                "additionalProperties": true,
+                "type": "object"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Result"
+          }
+        },
+        "type": "object",
+        "required": [
+          "status"
+        ],
+        "title": "CombinedSection"
+      },
+      "EmpiricalValidationErrorEnergy": {
+        "properties": {
+          "lower_kwh": {
+            "type": "number",
+            "title": "Lower Kwh"
+          },
+          "upper_kwh": {
+            "type": "number",
+            "title": "Upper Kwh"
+          },
+          "caveat": {
+            "type": "string",
+            "title": "Caveat"
+          }
+        },
+        "type": "object",
+        "required": [
+          "lower_kwh",
+          "upper_kwh",
+          "caveat"
+        ],
+        "title": "EmpiricalValidationErrorEnergy"
+      },
+      "EmpiricalValidationErrorPower": {
+        "properties": {
+          "basis": {
+            "type": "string",
+            "title": "Basis"
+          },
+          "n_sessions": {
+            "type": "integer",
+            "title": "N Sessions"
+          },
+          "statistic": {
+            "type": "string",
+            "title": "Statistic"
+          },
+          "scope": {
+            "type": "string",
+            "title": "Scope"
+          },
+          "lower_w": {
+            "type": "number",
+            "title": "Lower W"
+          },
+          "upper_w": {
+            "type": "number",
+            "title": "Upper W"
+          },
+          "display_text": {
+            "type": "string",
+            "title": "Display Text"
+          },
+          "caveat": {
+            "type": "string",
+            "title": "Caveat"
+          }
+        },
+        "type": "object",
+        "required": [
+          "basis",
+          "n_sessions",
+          "statistic",
+          "scope",
+          "lower_w",
+          "upper_w",
+          "display_text",
+          "caveat"
+        ],
+        "title": "EmpiricalValidationErrorPower"
+      },
+      "EstimateGpuEnergyRequest": {
+        "properties": {
+          "workload": {
+            "additionalProperties": true,
+            "type": "object",
+            "title": "Workload"
+          },
+          "duration_seconds": {
+            "type": "number",
+            "title": "Duration Seconds",
+            "description": "Run duration in seconds (> 0)."
+          }
+        },
+        "type": "object",
+        "required": [
+          "workload",
+          "duration_seconds"
+        ],
+        "title": "EstimateGpuEnergyRequest",
+        "example": {
+          "duration_seconds": 900,
+          "workload": {
+            "batch_size": 16,
+            "hardware": "B200",
+            "model_size_level": "8B",
+            "sequence_length": 2048,
+            "task": "llm_text_generation",
+            "zero_stage": "z3"
+          }
+        }
+      },
+      "EstimateGpuEnergyResponse": {
+        "properties": {
+          "gpu_energy": {
+            "$ref": "#/components/schemas/GpuEnergyBlock"
+          },
+          "power": {
+            "$ref": "#/components/schemas/PowerSubBlock"
+          },
+          "input_check": {
+            "$ref": "#/components/schemas/InputCheckBlock"
+          },
+          "warnings": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array",
+            "title": "Warnings"
+          },
+          "request_id": {
+            "type": "string",
+            "title": "Request Id"
+          }
+        },
+        "type": "object",
+        "required": [
+          "gpu_energy",
+          "power",
+          "input_check",
+          "warnings",
+          "request_id"
+        ],
+        "title": "EstimateGpuEnergyResponse"
+      },
+      "FacilityEnergyMetric": {
+        "properties": {
+          "status": {
+            "type": "string",
+            "title": "Status"
+          },
+          "value_kwh": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Value Kwh"
+          },
+          "formula": {
+            "type": "string",
+            "title": "Formula"
+          },
+          "reason": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Reason"
+          }
+        },
+        "type": "object",
+        "required": [
+          "status",
+          "formula"
+        ],
+        "title": "FacilityEnergyMetric"
+      },
+      "GpuEnergyBlock": {
+        "properties": {
+          "value_kwh": {
+            "type": "number",
+            "title": "Value Kwh"
+          },
+          "formula": {
+            "type": "string",
+            "title": "Formula"
+          },
+          "boundary": {
+            "type": "string",
+            "title": "Boundary"
+          },
+          "is_complete_it_energy": {
+            "type": "boolean",
+            "title": "Is Complete It Energy",
+            "default": false
+          },
+          "empirical_validation_error": {
+            "$ref": "#/components/schemas/EmpiricalValidationErrorEnergy"
+          }
+        },
+        "type": "object",
+        "required": [
+          "value_kwh",
+          "formula",
+          "boundary",
+          "empirical_validation_error"
+        ],
+        "title": "GpuEnergyBlock"
+      },
+      "GpuPowerPredictionBlock": {
+        "properties": {
+          "mean_gpu_power_w": {
+            "type": "number",
+            "title": "Mean Gpu Power W",
+            "description": "Predicted 8-GPU board mean power in Watts."
+          },
+          "boundary": {
+            "type": "string",
+            "title": "Boundary"
+          },
+          "gpu_count": {
+            "type": "integer",
+            "title": "Gpu Count",
+            "description": "Number of GPUs in the node.",
+            "default": 8
+          }
+        },
+        "type": "object",
+        "required": [
+          "mean_gpu_power_w",
+          "boundary"
+        ],
+        "title": "GpuPowerPredictionBlock"
+      },
+      "HTTPValidationError": {
+        "properties": {
+          "detail": {
+            "items": {
+              "$ref": "#/components/schemas/ValidationError"
+            },
+            "type": "array",
+            "title": "Detail"
+          }
+        },
+        "type": "object",
+        "title": "HTTPValidationError"
+      },
+      "HealthResponse": {
+        "properties": {
+          "status": {
+            "type": "string",
+            "enum": [
+              "ok",
+              "degraded"
+            ],
+            "title": "Status"
+          },
+          "contract_version": {
+            "type": "string",
+            "title": "Contract Version"
+          },
+          "modules": {
+            "$ref": "#/components/schemas/ModulesStatus"
+          },
+          "request_id": {
+            "type": "string",
+            "title": "Request Id"
+          }
+        },
+        "type": "object",
+        "required": [
+          "status",
+          "contract_version",
+          "modules",
+          "request_id"
+        ],
+        "title": "HealthResponse",
+        "example": {
+          "contract_version": "1.0",
+          "modules": {
+            "aware": "ready",
+            "model": "ready",
+            "router": "mock",
+            "water": "ready"
+          },
+          "request_id": "11111111-2222-3333-4444-555555555555",
+          "status": "ok"
+        }
+      },
+      "InputCheckBlock": {
+        "properties": {
+          "support_status": {
+            "type": "string",
+            "enum": [
+              "supported",
+              "supported_with_warnings"
+            ],
+            "title": "Support Status"
+          },
+          "warnings": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array",
+            "title": "Warnings"
+          }
+        },
+        "type": "object",
+        "required": [
+          "support_status",
+          "warnings"
+        ],
+        "title": "InputCheckBlock"
+      },
+      "IntegrityBlock": {
+        "properties": {
+          "gpu_energy_used_in_water_calculation": {
+            "type": "boolean",
+            "title": "Gpu Energy Used In Water Calculation",
+            "default": false
+          },
+          "gpu_energy_is_complete_it_energy": {
+            "type": "boolean",
+            "title": "Gpu Energy Is Complete It Energy",
+            "default": false
+          }
+        },
+        "type": "object",
+        "title": "IntegrityBlock"
+      },
+      "ModelInfoResponse": {
+        "properties": {
+          "model_id": {
+            "type": "string",
+            "title": "Model Id"
+          },
+          "version": {
+            "type": "string",
+            "title": "Version"
+          },
+          "trained_on": {
+            "type": "string",
+            "title": "Trained On"
+          },
+          "region_note": {
+            "type": "string",
+            "title": "Region Note"
+          },
+          "boundary": {
+            "type": "string",
+            "title": "Boundary"
+          },
+          "limitations": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array",
+            "title": "Limitations"
+          },
+          "request_id": {
+            "type": "string",
+            "title": "Request Id"
+          }
+        },
+        "type": "object",
+        "required": [
+          "model_id",
+          "version",
+          "trained_on",
+          "region_note",
+          "boundary",
+          "limitations",
+          "request_id"
+        ],
+        "title": "ModelInfoResponse"
+      },
+      "ModelOptionsResponse": {
+        "properties": {
+          "hardware": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array",
+            "title": "Hardware"
+          },
+          "supported_combinations": {
+            "items": {
+              "additionalProperties": {
+                "type": "string"
+              },
+              "type": "object"
+            },
+            "type": "array",
+            "title": "Supported Combinations"
+          },
+          "tasks": {
+            "additionalProperties": true,
+            "type": "object",
+            "title": "Tasks"
+          },
+          "request_id": {
+            "type": "string",
+            "title": "Request Id"
+          }
+        },
+        "type": "object",
+        "required": [
+          "hardware",
+          "supported_combinations",
+          "tasks",
+          "request_id"
+        ],
+        "title": "ModelOptionsResponse"
+      },
+      "ModelSummaryBlock": {
+        "properties": {
+          "model_id": {
+            "type": "string",
+            "title": "Model Id"
+          },
+          "version": {
+            "type": "string",
+            "title": "Version"
+          },
+          "trained_on": {
+            "type": "string",
+            "title": "Trained On"
+          },
+          "region_note": {
+            "type": "string",
+            "title": "Region Note"
+          }
+        },
+        "type": "object",
+        "required": [
+          "model_id",
+          "version",
+          "trained_on",
+          "region_note"
+        ],
+        "title": "ModelSummaryBlock"
+      },
+      "ModulesStatus": {
+        "properties": {
+          "model": {
+            "type": "string",
+            "enum": [
+              "ready",
+              "unavailable",
+              "mock"
+            ],
+            "title": "Model"
+          },
+          "water": {
+            "type": "string",
+            "enum": [
+              "ready",
+              "unavailable",
+              "mock"
+            ],
+            "title": "Water"
+          },
+          "aware": {
+            "type": "string",
+            "enum": [
+              "ready",
+              "unavailable",
+              "mock"
+            ],
+            "title": "Aware"
+          },
+          "router": {
+            "type": "string",
+            "enum": [
+              "ready",
+              "unavailable",
+              "mock"
+            ],
+            "title": "Router"
+          }
+        },
+        "type": "object",
+        "required": [
+          "model",
+          "water",
+          "aware",
+          "router"
+        ],
+        "title": "ModulesStatus"
+      },
+      "PowerSubBlock": {
+        "properties": {
+          "prediction": {
+            "$ref": "#/components/schemas/GpuPowerPredictionBlock"
+          },
+          "empirical_validation_error": {
+            "$ref": "#/components/schemas/EmpiricalValidationErrorPower"
+          },
+          "input_check": {
+            "$ref": "#/components/schemas/InputCheckBlock"
+          },
+          "model": {
+            "$ref": "#/components/schemas/ModelSummaryBlock"
+          },
+          "mock": {
+            "type": "boolean",
+            "title": "Mock",
+            "default": false
+          }
+        },
+        "type": "object",
+        "required": [
+          "prediction",
+          "empirical_validation_error",
+          "input_check",
+          "model"
+        ],
+        "title": "PowerSubBlock"
+      },
+      "PredictGpuPowerRequest": {
+        "properties": {
+          "workload": {
+            "additionalProperties": true,
+            "type": "object",
+            "title": "Workload",
+            "description": "Pre-execution workload configuration object."
+          }
+        },
+        "type": "object",
+        "required": [
+          "workload"
+        ],
+        "title": "PredictGpuPowerRequest",
+        "example": {
+          "workload": {
+            "batch_size": 128,
+            "hardware": "H100",
+            "image_size": 32,
+            "model_size_level": "128",
+            "task": "image_generation"
+          }
+        }
+      },
+      "PredictGpuPowerResponse": {
+        "properties": {
+          "prediction": {
+            "$ref": "#/components/schemas/GpuPowerPredictionBlock"
+          },
+          "empirical_validation_error": {
+            "$ref": "#/components/schemas/EmpiricalValidationErrorPower"
+          },
+          "input_check": {
+            "$ref": "#/components/schemas/InputCheckBlock"
+          },
+          "model": {
+            "$ref": "#/components/schemas/ModelSummaryBlock"
+          },
+          "mock": {
+            "type": "boolean",
+            "title": "Mock",
+            "default": false
+          },
+          "request_id": {
+            "type": "string",
+            "title": "Request Id"
+          }
+        },
+        "type": "object",
+        "required": [
+          "prediction",
+          "empirical_validation_error",
+          "input_check",
+          "model",
+          "request_id"
+        ],
+        "title": "PredictGpuPowerResponse"
+      },
+      "RouterRouteRequest": {
+        "properties": {
+          "payload": {
+            "additionalProperties": true,
+            "type": "object",
+            "title": "Payload"
+          }
+        },
+        "type": "object",
+        "required": [
+          "payload"
+        ],
+        "title": "RouterRouteRequest",
+        "example": {
+          "payload": {
+            "candidate_regions": [
+              "us-east",
+              "odisha-demo"
+            ],
+            "job_id": "demo-001"
+          }
+        }
+      },
+      "RouterRouteResponse": {
+        "properties": {
+          "status": {
+            "type": "string",
+            "title": "Status"
+          },
+          "mock": {
+            "type": "boolean",
+            "title": "Mock"
+          },
+          "result": {
+            "additionalProperties": true,
+            "type": "object",
+            "title": "Result"
+          },
+          "warnings": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array",
+            "title": "Warnings"
+          },
+          "request_id": {
+            "type": "string",
+            "title": "Request Id"
+          }
+        },
+        "type": "object",
+        "required": [
+          "status",
+          "mock",
+          "result",
+          "warnings",
+          "request_id"
+        ],
+        "title": "RouterRouteResponse"
+      },
+      "ScarcityFootprintBlock": {
+        "properties": {
+          "value_m3_world_eq": {
+            "type": "number",
+            "title": "Value M3 World Eq"
+          },
+          "formula": {
+            "type": "string",
+            "title": "Formula"
+          }
+        },
+        "type": "object",
+        "required": [
+          "value_m3_world_eq",
+          "formula"
+        ],
+        "title": "ScarcityFootprintBlock"
+      },
+      "ScenarioSourceBlock": {
+        "properties": {
+          "wue_source": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Wue Source"
+          },
+          "pue_source": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Pue Source"
+          },
+          "wcf_source": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Wcf Source"
+          }
+        },
+        "type": "object",
+        "title": "ScenarioSourceBlock"
+      },
+      "ValidationError": {
+        "properties": {
+          "loc": {
+            "items": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "integer"
+                }
+              ]
+            },
+            "type": "array",
+            "title": "Location"
+          },
+          "msg": {
+            "type": "string",
+            "title": "Message"
+          },
+          "type": {
+            "type": "string",
+            "title": "Error Type"
+          },
+          "input": {
+            "title": "Input"
+          },
+          "ctx": {
+            "type": "object",
+            "title": "Context"
+          }
+        },
+        "type": "object",
+        "required": [
+          "loc",
+          "msg",
+          "type"
+        ],
+        "title": "ValidationError"
+      },
+      "WaterAccountRequest": {
+        "properties": {
+          "scenario_id": {
+            "type": "string",
+            "title": "Scenario Id"
+          },
+          "it_energy_kwh": {
+            "type": "number",
+            "title": "It Energy Kwh",
+            "description": "Separately supplied IT equipment energy in kWh (> 0)."
+          },
+          "it_energy_boundary": {
+            "type": "string",
+            "title": "It Energy Boundary",
+            "description": "Must be 'full_it_equipment' or 'illustrative_demo'. GPU-component energy is rejected."
+          }
+        },
+        "type": "object",
+        "required": [
+          "scenario_id",
+          "it_energy_kwh",
+          "it_energy_boundary"
+        ],
+        "title": "WaterAccountRequest",
+        "example": {
+          "it_energy_boundary": "illustrative_demo",
+          "it_energy_kwh": 10.0,
+          "scenario_id": "SC004"
+        }
+      },
+      "WaterAccountResponse": {
+        "properties": {
+          "inputs": {
+            "$ref": "#/components/schemas/WaterInputsBlock"
+          },
+          "scenario": {
+            "$ref": "#/components/schemas/WaterScenarioMeta"
+          },
+          "facility_energy": {
+            "$ref": "#/components/schemas/FacilityEnergyMetric"
+          },
+          "site_water": {
+            "$ref": "#/components/schemas/WaterMetric"
+          },
+          "indirect_water": {
+            "$ref": "#/components/schemas/WaterMetric"
+          },
+          "total_water": {
+            "$ref": "#/components/schemas/WaterMetric"
+          },
+          "site_withdrawal": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/WaterMetric"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "warnings": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array",
+            "title": "Warnings"
+          },
+          "request_id": {
+            "type": "string",
+            "title": "Request Id"
+          }
+        },
+        "type": "object",
+        "required": [
+          "inputs",
+          "scenario",
+          "facility_energy",
+          "site_water",
+          "indirect_water",
+          "total_water",
+          "warnings",
+          "request_id"
+        ],
+        "title": "WaterAccountResponse"
+      },
+      "WaterInputsBlock": {
+        "properties": {
+          "it_energy_kwh": {
+            "type": "number",
+            "title": "It Energy Kwh"
+          },
+          "it_energy_boundary": {
+            "type": "string",
+            "title": "It Energy Boundary"
+          },
+          "derived_from_gpu_prediction": {
+            "type": "boolean",
+            "title": "Derived From Gpu Prediction",
+            "default": false
+          }
+        },
+        "type": "object",
+        "required": [
+          "it_energy_kwh",
+          "it_energy_boundary"
+        ],
+        "title": "WaterInputsBlock"
+      },
+      "WaterMetric": {
+        "properties": {
+          "status": {
+            "type": "string",
+            "title": "Status"
+          },
+          "value_litres": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Value Litres"
+          },
+          "formula": {
+            "type": "string",
+            "title": "Formula"
+          },
+          "reason": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Reason"
+          }
+        },
+        "type": "object",
+        "required": [
+          "status",
+          "formula"
+        ],
+        "title": "WaterMetric"
+      },
+      "WaterScenarioItem": {
+        "properties": {
+          "scenario_id": {
+            "type": "string",
+            "title": "Scenario Id"
+          },
+          "location": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Location"
+          },
+          "country": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Country"
+          },
+          "data_status": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Data Status"
+          },
+          "geographic_scope": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Geographic Scope"
+          },
+          "reporting_period": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Reporting Period"
+          },
+          "boundary": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Boundary"
+          },
+          "source": {
+            "$ref": "#/components/schemas/ScenarioSourceBlock"
+          },
+          "wue_metric_type": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Wue Metric Type"
+          },
+          "wue_l_per_kwh": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Wue L Per Kwh"
+          },
+          "pue": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Pue"
+          },
+          "grid_wcf_l_per_kwh": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Grid Wcf L Per Kwh"
+          }
+        },
+        "type": "object",
+        "required": [
+          "scenario_id",
+          "source"
+        ],
+        "title": "WaterScenarioItem"
+      },
+      "WaterScenarioMeta": {
+        "properties": {
+          "scenario_id": {
+            "type": "string",
+            "title": "Scenario Id"
+          },
+          "location": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Location"
+          },
+          "country": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Country"
+          },
+          "data_status": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Data Status"
+          },
+          "geographic_scope": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Geographic Scope"
+          },
+          "reporting_period": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Reporting Period"
+          },
+          "boundary": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Boundary"
+          },
+          "source": {
+            "$ref": "#/components/schemas/ScenarioSourceBlock"
+          }
+        },
+        "type": "object",
+        "required": [
+          "scenario_id",
+          "source"
+        ],
+        "title": "WaterScenarioMeta"
+      },
+      "WaterScenariosResponse": {
+        "properties": {
+          "scenarios": {
+            "items": {
+              "$ref": "#/components/schemas/WaterScenarioItem"
+            },
+            "type": "array",
+            "title": "Scenarios"
+          },
+          "request_id": {
+            "type": "string",
+            "title": "Request Id"
+          }
+        },
+        "type": "object",
+        "required": [
+          "scenarios",
+          "request_id"
+        ],
+        "title": "WaterScenariosResponse"
+      }
+    }
+  }
+}

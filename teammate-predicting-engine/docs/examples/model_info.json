@@ -1,0 +1,19 @@
+{
+  "endpoint": "GET /api/v1/model/info",
+  "status_code": 200,
+  "request": null,
+  "response": {
+    "model_id": "aquacompute-node-gpu-power-gradient_boosting",
+    "version": "1.0.0",
+    "trained_on": "32 unique Node_Dataset sessions (8-GPU H100 and B200)",
+    "region_note": "Global workload model; not trained or validated on India-specific workloads.",
+    "boundary": "Sum of 8 GPU board power readings. Excludes CPU, memory, networking, cooling and facility overhead.",
+    "limitations": [
+      "trained on unique Node sessions from two GPU types; not India-trained or India-validated; predicts GPU components only",
+      "small sample size (32 unique sessions) with one-factor-at-a-time coverage; multi-factor interactions are sparsely observed",
+      "sessions observed in 15-minute (~900 s) windows; longer runs assume steady-state average power",
+      "90th-percentile absolute out-of-fold error is an empirical historical error statistic, not a prediction interval or accuracy guarantee"
+    ],
+    "request_id": "cabdbc00-b9b6-4338-b42f-7f2fde3422fe"
+  }
+}

@@ -1,0 +1,544 @@
+/* =========================================================
+   Orbis Space / AquaCompute Hero Section
+   Pixel-perfect replication of https://orbisspace.framer.website
+   ========================================================= */
+
+.heroContainer {
+  position: relative;
+  width: 100vw;
+  height: 100vh;
+  min-height: 640px;
+  background-color: #000000;
+  color: #FFFFFF;
+  overflow: hidden;
+  display: flex;
+  flex-direction: column;
+  justify-content: flex-end;
+  padding: 0 48px 96px;
+  box-sizing: border-box;
+  font-family: 'Barlow', -apple-system, sans-serif;
+  user-select: none;
+}
+
+/* ── Video Background ── */
+.mediaContainer {
+  position: absolute;
+  top: 0;
+  left: 0;
+  width: 100%;
+  height: 100%;
+  z-index: 0;
+  overflow: hidden;
+  pointer-events: none;
+}
+
+.earthVideo {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  object-position: 50% 50%;
+  display: block;
+  background-color: #000000;
+}
+
+/* ── Darkness Shade Overlay (matches Orbis .framer-e18c4d) ── */
+.shade {
+  position: absolute;
+  top: 0;
+  left: 0;
+  width: 100%;
+  height: 100%;
+  z-index: 1;
+  pointer-events: none;
+  background: 
+    linear-gradient(to right, #000000 0%, #000000 32%, rgba(0, 0, 0, 0.75) 50%, rgba(0, 0, 0, 0.15) 75%, transparent 100%),
+    linear-gradient(to top, rgba(0, 0, 0, 0.9) 0%, rgba(0, 0, 0, 0.35) 25%, transparent 60%);
+}
+
+/* ── Top Navigation Bar ── */
+.navBar {
+  position: relative;
+  z-index: 10;
+  width: 100%;
+  padding-top: 28px;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+}
+
+.logo {
+  font-family: 'Barlow', sans-serif;
+  font-size: 22px;
+  font-weight: 600;
+  letter-spacing: 0.42em;
+  text-transform: uppercase;
+  color: #FFFFFF;
+  text-decoration: none;
+  transition: opacity 0.25s ease;
+  display: inline-flex;
+  align-items: center;
+}
+
+.logo:hover {
+  opacity: 0.85;
+}
+
+.navLinks {
+  display: flex;
+  align-items: center;
+  gap: 32px;
+}
+
+.navLink {
+  font-family: 'Barlow', sans-serif;
+  font-size: 11px;
+  font-weight: 600;
+  letter-spacing: 0.14em;
+  text-transform: uppercase;
+  color: rgba(255, 255, 255, 0.85);
+  text-decoration: none;
+  transition: color 0.2s ease, opacity 0.2s ease;
+  cursor: pointer;
+}
+
+.navLink:hover {
+  color: #FFFFFF;
+  opacity: 1;
+}
+
+.navButton {
+  font-family: 'Barlow', sans-serif;
+  font-size: 11px;
+  font-weight: 600;
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
+  color: #FFFFFF;
+  text-decoration: none;
+  border: 1px solid rgba(255, 255, 255, 0.4);
+  background-color: transparent;
+  padding: 8px 18px;
+  border-radius: 2px;
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  cursor: pointer;
+  transition: all 0.25s ease;
+}
+
+.navButton:hover {
+  border-color: #FFFFFF;
+  background-color: rgba(255, 255, 255, 0.12);
+  transform: translateY(-1px);
+}
+
+.navButton svg {
+  transition: transform 0.2s ease;
+}
+
+.navButton:hover svg {
+  transform: translateX(3px);
+}
+
+/* ── Orbiting Satellite Marker (■) ── */
+.satelliteMarker {
+  position: absolute;
+  top: 48%;
+  left: 27%;
+  z-index: 5;
+  cursor: pointer;
+}
+
+.markerSquare {
+  width: 6px;
+  height: 6px;
+  background-color: #FFFFFF;
+  box-shadow: 0 0 10px rgba(255, 255, 255, 0.9), 0 0 20px rgba(0, 229, 204, 0.5);
+  transition: transform 0.2s ease;
+  animation: pulseMarker 3s infinite ease-in-out;
+}
+
+.satelliteMarker:hover .markerSquare {
+  transform: scale(1.5);
+  background-color: #00E5CC;
+  box-shadow: 0 0 16px #00E5CC;
+}
+
+@keyframes pulseMarker {
+  0%, 100% {
+    opacity: 0.85;
+    box-shadow: 0 0 8px rgba(255, 255, 255, 0.8);
+  }
+  50% {
+    opacity: 1;
+    box-shadow: 0 0 14px rgba(255, 255, 255, 1), 0 0 25px rgba(0, 229, 204, 0.6);
+  }
+}
+
+.markerTooltip {
+  position: absolute;
+  top: -72px;
+  left: 14px;
+  background: rgba(8, 12, 22, 0.92);
+  border: 1px solid rgba(255, 255, 255, 0.25);
+  backdrop-filter: blur(8px);
+  padding: 8px 12px;
+  border-radius: 4px;
+  white-space: nowrap;
+  pointer-events: none;
+  font-family: 'JetBrains Mono', monospace;
+  font-size: 10.5px;
+  letter-spacing: 0.05em;
+  color: #FFFFFF;
+  opacity: 0;
+  transform: translateY(6px);
+  transition: opacity 0.2s ease, transform 0.2s ease;
+  z-index: 10;
+}
+
+.markerTooltip span {
+  display: block;
+}
+
+.markerTooltip .tooltipTitle {
+  color: #00E5CC;
+  font-weight: 600;
+  margin-bottom: 2px;
+}
+
+.satelliteMarker:hover .markerTooltip {
+  opacity: 1;
+  transform: translateY(0);
+}
+
+/* ── Hero Copy / Content (Bottom-Left) ── */
+.heroCopy {
+  position: relative;
+  z-index: 5;
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  max-width: 650px;
+}
+
+/* Count Slot / T-Minus Timer */
+.countSlot {
+  margin-bottom: 8px;
+}
+
+.tMinus {
+  font-family: 'JetBrains Mono', monospace;
+  font-size: 16px;
+  font-weight: 500;
+  letter-spacing: 0.04em;
+  line-height: 1em;
+  font-variant-numeric: tabular-nums;
+  color: #FFFFFF;
+  display: inline-flex;
+  align-items: center;
+  gap: 10px;
+}
+
+.liveIndicator {
+  width: 6px;
+  height: 6px;
+  border-radius: 50%;
+  background-color: #10B981;
+  box-shadow: 0 0 8px #10B981;
+  animation: pulseDot 2s infinite ease-in-out;
+}
+
+@keyframes pulseDot {
+  0%, 100% { opacity: 0.7; transform: scale(0.9); }
+  50% { opacity: 1; transform: scale(1.15); }
+}
+
+.modeToggle {
+  background: transparent;
+  border: none;
+  font-family: 'JetBrains Mono', monospace;
+  font-size: 11px;
+  color: rgba(255, 255, 255, 0.4);
+  cursor: pointer;
+  margin-left: 12px;
+  padding: 2px 6px;
+  border-radius: 2px;
+  transition: all 0.2s ease;
+}
+
+.modeToggle:hover {
+  color: #00E5CC;
+  background: rgba(255, 255, 255, 0.08);
+}
+
+/* Main Condensed Headline */
+.titleContainer {
+  margin: 0 0 20px 0;
+}
+
+.heroTitle {
+  font-family: 'Barlow Semi Condensed', sans-serif;
+  font-size: clamp(48px, 6.2vw, 76px);
+  font-weight: 700;
+  line-height: 0.98;
+  letter-spacing: 0em;
+  text-transform: uppercase;
+  color: #E9EDF1;
+  margin: 0;
+  white-space: pre-wrap;
+  word-break: break-word;
+}
+
+/* Action Buttons */
+.buttonGroup {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+}
+
+.actionButton {
+  font-family: 'Barlow', sans-serif;
+  font-size: 13px;
+  font-weight: 600;
+  letter-spacing: 0.1em;
+  text-transform: uppercase;
+  color: #FFFFFF;
+  background-color: transparent;
+  border: 1px solid rgba(255, 255, 255, 0.4);
+  border-radius: 2px;
+  padding: 10px 22px;
+  display: inline-flex;
+  align-items: center;
+  gap: 10px;
+  cursor: pointer;
+  transition: all 0.25s ease;
+  text-decoration: none;
+}
+
+.actionButton:hover {
+  border-color: #FFFFFF;
+  background-color: rgba(255, 255, 255, 0.12);
+  transform: translateY(-1px);
+}
+
+.actionButton svg {
+  transition: transform 0.2s ease;
+}
+
+.actionButton:hover svg {
+  transform: translateX(4px);
+}
+
+.secondaryActionButton {
+  font-family: 'Barlow', sans-serif;
+  font-size: 13px;
+  font-weight: 600;
+  letter-spacing: 0.1em;
+  text-transform: uppercase;
+  color: rgba(255, 255, 255, 0.85);
+  background-color: rgba(255, 255, 255, 0.05);
+  border: 1px solid rgba(255, 255, 255, 0.15);
+  border-radius: 2px;
+  padding: 10px 20px;
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  cursor: pointer;
+  transition: all 0.25s ease;
+  text-decoration: none;
+}
+
+.secondaryActionButton:hover {
+  background-color: rgba(255, 255, 255, 0.1);
+  color: #FFFFFF;
+  border-color: rgba(255, 255, 255, 0.35);
+}
+
+/* ── Bottom Right Badge (Framer-style) ── */
+.bottomBadge {
+  position: absolute;
+  bottom: 24px;
+  right: 28px;
+  z-index: 10;
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  padding: 6px 14px;
+  border-radius: 4px;
+  background: rgba(255, 255, 255, 0.06);
+  border: 1px solid rgba(255, 255, 255, 0.12);
+  backdrop-filter: blur(10px);
+  font-family: 'Barlow', sans-serif;
+  font-size: 10.5px;
+  font-weight: 600;
+  letter-spacing: 0.1em;
+  text-transform: uppercase;
+  color: rgba(255, 255, 255, 0.75);
+  text-decoration: none;
+  transition: all 0.2s ease;
+}
+
+.bottomBadge:hover {
+  color: #FFFFFF;
+  background: rgba(255, 255, 255, 0.12);
+  border-color: rgba(255, 255, 255, 0.3);
+}
+
+.bottomBadgeDot {
+  width: 5px;
+  height: 5px;
+  border-radius: 50%;
+  background: #00E5CC;
+  box-shadow: 0 0 6px #00E5CC;
+}
+
+/* ── Mission Telemetry Drawer / Modal ── */
+.telemetryOverlay {
+  position: fixed;
+  inset: 0;
+  background: rgba(0, 0, 0, 0.75);
+  backdrop-filter: blur(12px);
+  z-index: 100;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 24px;
+}
+
+.telemetryModal {
+  background: #0A0F1D;
+  border: 1px solid rgba(255, 255, 255, 0.2);
+  border-radius: 4px;
+  max-width: 680px;
+  width: 100%;
+  padding: 32px;
+  box-shadow: 0 24px 60px rgba(0, 0, 0, 0.8), 0 0 40px rgba(0, 229, 204, 0.1);
+}
+
+.modalHeader {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  margin-bottom: 24px;
+  border-bottom: 1px solid rgba(255, 255, 255, 0.1);
+  padding-bottom: 16px;
+}
+
+.modalTitle {
+  font-family: 'Barlow Semi Condensed', sans-serif;
+  font-size: 24px;
+  font-weight: 700;
+  letter-spacing: 0.05em;
+  text-transform: uppercase;
+  color: #FFFFFF;
+}
+
+.closeButton {
+  background: transparent;
+  border: none;
+  color: rgba(255, 255, 255, 0.6);
+  cursor: pointer;
+  transition: color 0.2s ease;
+}
+
+.closeButton:hover {
+  color: #FFFFFF;
+}
+
+.telemetryGrid {
+  display: grid;
+  grid-template-columns: repeat(2, 1fr);
+  gap: 16px;
+  margin-bottom: 24px;
+}
+
+.telemetryCard {
+  background: rgba(255, 255, 255, 0.03);
+  border: 1px solid rgba(255, 255, 255, 0.08);
+  padding: 16px;
+  border-radius: 2px;
+}
+
+.cardLabel {
+  font-family: 'JetBrains Mono', monospace;
+  font-size: 11px;
+  color: rgba(255, 255, 255, 0.5);
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  margin-bottom: 6px;
+}
+
+.cardValue {
+  font-family: 'JetBrains Mono', monospace;
+  font-size: 18px;
+  font-weight: 600;
+  color: #00E5CC;
+}
+
+/* ── Mobile Hamburger & Drawer ── */
+.mobileMenuBtn {
+  display: none;
+  background: transparent;
+  border: none;
+  color: #FFFFFF;
+  cursor: pointer;
+}
+
+.mobileDrawer {
+  display: none;
+  position: fixed;
+  inset: 0;
+  background: #000000;
+  z-index: 99;
+  flex-direction: column;
+  padding: 32px 24px;
+  gap: 24px;
+}
+
+/* ── Responsive Queries ── */
+@media (max-width: 1024px) {
+  .heroContainer {
+    padding: 0 32px 72px;
+  }
+  .satelliteMarker {
+    left: 20%;
+    top: 42%;
+  }
+}
+
+@media (max-width: 768px) {
+  .heroContainer {
+    padding: 0 20px 48px;
+    min-height: 100vh;
+  }
+
+  .navLinks, .navButton {
+    display: none;
+  }
+
+  .mobileMenuBtn {
+    display: block;
+  }
+
+  .heroTitle {
+    font-size: 42px;
+  }
+
+  .satelliteMarker {
+    left: 15%;
+    top: 35%;
+  }
+
+  .buttonGroup {
+    flex-direction: column;
+    width: 100%;
+    align-items: stretch;
+  }
+
+  .actionButton, .secondaryActionButton {
+    justify-content: center;
+  }
+
+  .bottomBadge {
+    display: none;
+  }
+}

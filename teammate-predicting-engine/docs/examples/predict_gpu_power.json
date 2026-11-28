@@ -1,0 +1,42 @@
+{
+  "endpoint": "POST /api/v1/predict/gpu-power",
+  "status_code": 200,
+  "request": {
+    "workload": {
+      "hardware": "H100",
+      "task": "image_generation",
+      "model_size_level": "128",
+      "batch_size": 128,
+      "image_size": 32
+    }
+  },
+  "response": {
+    "prediction": {
+      "mean_gpu_power_w": 1871.484,
+      "boundary": "Sum of 8 GPU board power readings. Excludes CPU, memory, networking, cooling and facility overhead.",
+      "gpu_count": 8
+    },
+    "empirical_validation_error": {
+      "basis": "leave_one_session_out_abs_error_p90",
+      "n_sessions": 32,
+      "statistic": "90th_percentile_absolute_error",
+      "scope": "pooled",
+      "lower_w": 1205.974,
+      "upper_w": 2536.993,
+      "display_text": "90th-percentile absolute out-of-fold error: 665.51 W (pooled, n=32; centered interval 1206.0 to 2537.0 W) \u2014 empirical historical error statistic, not a prediction interval or accuracy guarantee.",
+      "caveat": "90th-percentile absolute out-of-fold error (665.51 W): an empirical historical error statistic from leave-one-session-out validation, NOT a prediction interval, confidence interval, or accuracy guarantee. Errors for new configurations are expected to be larger."
+    },
+    "input_check": {
+      "support_status": "supported",
+      "warnings": []
+    },
+    "model": {
+      "model_id": "aquacompute-node-gpu-power-gradient_boosting",
+      "version": "1.0.0",
+      "trained_on": "32 unique Node_Dataset sessions (8-GPU H100 and B200)",
+      "region_note": "Global workload model; not trained or validated on India-specific workloads."
+    },
+    "mock": false,
+    "request_id": "5f1a7e33-ed75-4e1d-a091-325e2e4a24be"
+  }
+}

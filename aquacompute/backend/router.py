@@ -1,10 +1,19 @@
 import re
 
-try:
-    import tiktoken
-    _TIKTOKEN_ENCODER = tiktoken.get_encoding("cl100k_base")
-except Exception:
-    _TIKTOKEN_ENCODER = None
+_TIKTOKEN_ENCODER = None
+_TIKTOKEN_CHECKED = False
+
+
+def _get_encoder():
+    global _TIKTOKEN_ENCODER, _TIKTOKEN_CHECKED
+    if not _TIKTOKEN_CHECKED:
+        _TIKTOKEN_CHECKED = True
+        try:
+            import tiktoken
+            _TIKTOKEN_ENCODER = tiktoken.get_encoding("cl100k_base")
+        except Exception:
+            _TIKTOKEN_ENCODER = None
+    return _TIKTOKEN_ENCODER
 
 # Named constants for thresholds, point values, and keywords
 TOKEN_THRESHOLD_MED = 150
@@ -53,8 +62,12 @@ CODE_MATH_PATTERNS = (
 
 def _count_tokens(text: str) -> int:
     """Count tokens using tiktoken (cl100k_base) or estimate as words * 1.3."""
-    if _TIKTOKEN_ENCODER is not None:
-        return len(_TIKTOKEN_ENCODER.encode(text))
+    enc = _get_encoder()
+    if enc is not None:
+        try:
+            return len(enc.encode(text))
+        except Exception:
+            pass
     return int(len(text.split()) * 1.3)
 
 

@@ -1,0 +1,361 @@
+.commandGlobeCard {
+  background: linear-gradient(180deg, rgba(7, 16, 28, 0.76) 0%, rgba(4, 11, 20, 0.88) 100%);
+  backdrop-filter: blur(16px);
+  -webkit-backdrop-filter: blur(16px);
+  border: 1px solid rgba(0, 229, 204, 0.16);
+  border-radius: 6px;
+  padding: 24px 28px;
+  margin-bottom: 24px;
+  position: relative;
+  overflow: hidden;
+  box-shadow: 0 20px 50px -15px rgba(0, 0, 0, 0.7), inset 0 1px 0 rgba(255, 255, 255, 0.05);
+}
+
+.commandGlobeCard::before {
+  content: '';
+  position: absolute;
+  top: 0;
+  left: 20%;
+  right: 20%;
+  height: 1px;
+  background: linear-gradient(90deg, transparent, #00E5D4, transparent);
+  opacity: 0.4;
+}
+
+.topBar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  margin-bottom: 16px;
+  padding-bottom: 14px;
+  border-bottom: 1px solid rgba(27, 48, 48, 0.6);
+}
+
+.badgeRow {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.statusDot {
+  width: 7px;
+  height: 7px;
+  border-radius: 50%;
+  background: #00E5D4;
+  box-shadow: 0 0 10px #00E5D4;
+  animation: pulseDot 2s infinite;
+}
+
+@keyframes pulseDot {
+  0%, 100% { opacity: 1; transform: scale(1); }
+  50% { opacity: 0.4; transform: scale(0.8); }
+}
+
+.badgeText {
+  font-family: var(--font-mono);
+  font-size: 0.72rem;
+  letter-spacing: 1.5px;
+  color: #00E5D4;
+  font-weight: 600;
+}
+
+.liveCoordTag {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  font-family: var(--font-mono);
+  font-size: 0.74rem;
+  color: #94A3B8;
+  background: rgba(255, 255, 255, 0.03);
+  border: 1px solid rgba(27, 48, 48, 0.8);
+  padding: 4px 10px;
+  border-radius: 16px;
+}
+
+.mainGrid {
+  display: grid;
+  grid-template-columns: 1.1fr 1fr;
+  gap: 28px;
+  align-items: center;
+}
+
+.globeViewport {
+  position: relative;
+  width: 100%;
+  height: 440px;
+  background: radial-gradient(circle at center, rgba(0, 229, 204, 0.04) 0%, transparent 70%);
+  border-radius: 4px;
+  overflow: hidden;
+  border: 1px solid rgba(255, 255, 255, 0.04);
+}
+
+.reticle {
+  position: absolute;
+  width: 14px;
+  height: 14px;
+  border-color: rgba(0, 229, 204, 0.45);
+  border-style: solid;
+  pointer-events: none;
+  z-index: 4;
+}
+.reticleTL { top: 10px; left: 10px; border-width: 1.5px 0 0 1.5px; }
+.reticleTR { top: 10px; right: 10px; border-width: 1.5px 1.5px 0 0; }
+.reticleBL { bottom: 10px; left: 10px; border-width: 0 0 1.5px 1.5px; }
+.reticleBR { bottom: 10px; right: 10px; border-width: 0 1.5px 1.5px 0; }
+
+.globeFootnote {
+  position: absolute;
+  bottom: 12px;
+  left: 50%;
+  transform: translateX(-50%);
+  font-family: var(--font-mono);
+  font-size: 0.65rem;
+  letter-spacing: 0.8px;
+  color: #64748B;
+  background: rgba(5, 10, 15, 0.75);
+  padding: 4px 12px;
+  border-radius: 12px;
+  border: 1px solid rgba(27, 48, 48, 0.6);
+  white-space: nowrap;
+  pointer-events: none;
+}
+
+/* Right Inspector Panel */
+.inspectorPanel {
+  display: flex;
+  flex-direction: column;
+}
+
+.inspectorHeader {
+  margin-bottom: 18px;
+}
+
+.inspectorTitle {
+  font-size: 1.25rem;
+  font-weight: 700;
+  color: #F1F5F9;
+  letter-spacing: -0.5px;
+}
+
+.inspectorSub {
+  font-size: 0.84rem;
+  color: #94A3B8;
+  margin-top: 3px;
+  margin-bottom: 14px;
+}
+
+.regionSelectorPills {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+
+.regionPill {
+  background: rgba(255, 255, 255, 0.04);
+  border: 1px solid #1B3030;
+  color: #94A3B8;
+  padding: 5px 12px;
+  border-radius: 6px;
+  font-size: 0.75rem;
+  font-family: var(--font-mono);
+  font-weight: 500;
+  transition: all 0.2s ease;
+  cursor: pointer;
+}
+.regionPill:hover {
+  background: rgba(0, 229, 212, 0.08);
+  border-color: #00E5D4;
+  color: #F1F5F9;
+}
+.regionPill.activePill {
+  background: rgba(0, 229, 212, 0.16);
+  border-color: #00E5D4;
+  color: #00E5D4;
+  box-shadow: 0 0 12px rgba(0, 229, 212, 0.2);
+}
+
+.profileDetails {
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+}
+
+.identityRow {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  padding-bottom: 12px;
+  border-bottom: 1px solid rgba(27, 48, 48, 0.6);
+}
+
+.regionMainName {
+  font-size: 1.15rem;
+  font-weight: 700;
+  color: #F1F5F9;
+}
+
+.regionCity {
+  font-size: 0.82rem;
+  color: #64748B;
+  font-family: var(--font-mono);
+}
+
+.riskBadge {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 4px 10px;
+  border-radius: 14px;
+  font-size: 0.72rem;
+  font-weight: 600;
+  font-family: var(--font-mono);
+  letter-spacing: 0.5px;
+}
+
+.riskLow {
+  background: rgba(16, 185, 129, 0.12);
+  border: 1px solid rgba(16, 185, 129, 0.35);
+  color: #10B981;
+}
+
+.riskMed {
+  background: rgba(245, 158, 11, 0.12);
+  border: 1px solid rgba(245, 158, 11, 0.35);
+  color: #F59E0B;
+}
+
+.riskHigh, .riskVeryHigh {
+  background: rgba(239, 68, 68, 0.12);
+  border: 1px solid rgba(239, 68, 68, 0.35);
+  color: #EF4444;
+}
+
+.metricsGrid {
+  display: grid;
+  grid-template-columns: repeat(4, 1fr);
+  gap: 10px;
+}
+
+.metricItem {
+  background: rgba(255, 255, 255, 0.02);
+  border: 1px solid rgba(27, 48, 48, 0.7);
+  border-radius: 8px;
+  padding: 10px 12px;
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+
+.metricItemIcon {
+  width: 34px;
+  height: 34px;
+  border-radius: 8px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  flex-shrink: 0;
+}
+
+.metricVal {
+  display: block;
+  font-size: 1.05rem;
+  font-weight: 700;
+  font-family: var(--font-mono);
+  color: #F1F5F9;
+  line-height: 1.2;
+}
+
+.metricKey {
+  display: block;
+  font-size: 0.66rem;
+  color: #64748B;
+  text-transform: uppercase;
+  letter-spacing: 0.5px;
+}
+
+.specBox {
+  background: rgba(5, 11, 20, 0.72);
+  border: 1px solid rgba(255, 255, 255, 0.07);
+  border-radius: 4px;
+  padding: 12px 16px;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 16px;
+}
+
+.specRows {
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.specSparkline {
+  width: 128px;
+  height: 44px;
+  flex-shrink: 0;
+}
+
+.specRow {
+  display: flex;
+  justify-content: space-between;
+  font-size: 0.78rem;
+}
+
+.specLabel {
+  color: #94A3B8;
+}
+
+.specValue {
+  color: #F1F5F9;
+  font-family: var(--font-mono);
+  font-weight: 500;
+}
+
+.predictRoutingRow {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding-top: 4px;
+}
+
+.routingInfo {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  font-size: 0.78rem;
+  color: #94A3B8;
+}
+
+.routingLink {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  background: none;
+  border: none;
+  color: #00E5CC;
+  font-family: 'Barlow', sans-serif;
+  font-size: 0.82rem;
+  font-weight: 600;
+  letter-spacing: 0.04em;
+  text-decoration: none;
+  cursor: pointer;
+  transition: gap 0.2s ease, color 0.2s ease;
+}
+.routingLink:hover {
+  gap: 7px;
+  color: #00D6A0;
+}
+
+@media (max-width: 1080px) {
+  .mainGrid {
+    grid-template-columns: 1fr;
+  }
+  .globeViewport {
+    height: 380px;
+  }
+  .metricsGrid {
+    grid-template-columns: repeat(2, 1fr);
+  }
+}

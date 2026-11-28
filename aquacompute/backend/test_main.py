@@ -122,3 +122,40 @@ def test_frontend_index_served():
     response = client.get("/")
     assert response.status_code == 200
     assert "AquaCompute" in response.text
+
+
+def test_auth_oauth_endpoints():
+    """Verify OAuth configuration and Google/GitHub authentication flows."""
+    cfg_resp = client.get("/api/auth/oauth/config")
+    assert cfg_resp.status_code == 200
+    cfg = cfg_resp.json()
+    assert "google" in cfg and "github" in cfg
+
+    # Google login with profile
+    g_resp = client.post("/api/auth/oauth/google", json={
+        "email": "user@google.com",
+        "name": "Google Tester",
+        "avatar_url": "https://images.unsplash.com/photo-test"
+    })
+    assert g_resp.status_code == 200
+    g_data = g_resp.json()
+    assert g_data["user"]["email"] == "user@google.com"
+    assert g_data["user"]["provider"] == "google"
+    token = g_data["token"]
+
+    # Verify session
+    me_resp = client.get("/api/auth/me", headers={"Authorization": f"Bearer {token}"})
+    assert me_resp.status_code == 200
+    assert me_resp.json()["user"]["email"] == "user@google.com"
+
+    # GitHub login with profile
+    gh_resp = client.post("/api/auth/oauth/github", json={
+        "email": "user@github.com",
+        "name": "GitHub Tester",
+        "avatar_url": "https://avatars.githubusercontent.com/test"
+    })
+    assert gh_resp.status_code == 200
+    gh_data = gh_resp.json()
+    assert gh_data["user"]["email"] == "user@github.com"
+    assert gh_data["user"]["provider"] == "github"
+
