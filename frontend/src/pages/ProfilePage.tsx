@@ -11,11 +11,12 @@ import {
   XAxis, YAxis, CartesianGrid, Tooltip, ResponsiveContainer
 } from 'recharts'
 import { useAuth } from '../context/AuthContext'
+import DashboardBackground from '../components/DashboardBackground/DashboardBackground'
 import styles from './ProfilePage.module.css'
 
 /* ── Animated ring ── */
-function ProgressRing({ value, max, color, label, size = 120, stroke = 8 }: {
-  value: number; max: number; color: string; label: string; size?: number; stroke?: number
+function ProgressRing({ value, max, color, size = 120, stroke = 8 }: {
+  value: number; max: number; color: string; label?: string; size?: number; stroke?: number
 }) {
   const radius = (size - stroke) / 2
   const circumference = 2 * Math.PI * radius
@@ -47,7 +48,6 @@ function ProgressRing({ value, max, color, label, size = 120, stroke = 8 }: {
       </svg>
       <div className={styles.ringCenter}>
         <span className={styles.ringValue} style={{ color }}>{Math.round((value / max) * 100)}%</span>
-        <span className={styles.ringLabel}>{label}</span>
       </div>
     </div>
   )
@@ -95,6 +95,8 @@ export default function ProfilePage() {
 
   return (
     <div className={styles.page}>
+      <DashboardBackground />
+      <div className={styles.contentWrap}>
       {/* Profile Header */}
       <motion.div
         className={styles.profileHeader}
@@ -106,17 +108,25 @@ export default function ProfilePage() {
         <div className={styles.headerContent}>
           <div className={styles.avatarSection}>
             <div className={styles.avatar}>
-              <span>{(user?.name || 'AQ').slice(0, 2).toUpperCase()}</span>
+              {user?.avatar_url ? (
+                <img
+                  src={user.avatar_url}
+                  alt={user.name}
+                  style={{ width: '100%', height: '100%', borderRadius: '50%', objectFit: 'cover' }}
+                />
+              ) : (
+                <span>{(user?.name || 'AQ').slice(0, 2).toUpperCase()}</span>
+              )}
             </div>
             <div className={styles.userInfo}>
               <h1 className={styles.userName}>{user?.name || 'Aqua User'}</h1>
               <p className={styles.userEmail}>{user?.email || 'user@aquacompute.dev'}</p>
               <div className={styles.badges}>
                 <span className={styles.badge}>
-                  <Award size={12} /> Pro Member
+                  <Award size={12} /> {user?.provider ? `${user.provider.toUpperCase()} AUTH` : 'PRO MEMBER'}
                 </span>
                 <span className={styles.badge}>
-                  <Calendar size={12} /> Joined Oct 2026
+                  <Calendar size={12} /> Joined {user?.created_at ? new Date(user.created_at).toLocaleDateString('en-US', { month: 'short', year: 'numeric' }) : 'Nov 2026'}
                 </span>
               </div>
             </div>
@@ -138,41 +148,65 @@ export default function ProfilePage() {
 
       {/* Consumption Overview */}
       <div className={styles.section}>
-        <h2 className={styles.sectionTitle}>Your Environmental Footprint</h2>
-        <p className={styles.sectionSub}>Cumulative consumption this month</p>
+        <div className={styles.sectionTagRow}>
+          <span className={styles.sectionDot} />
+          <h2 className={styles.sectionTitle}>Your Environmental Footprint</h2>
+        </div>
+        <p className={styles.sectionSub}>Cumulative AI infrastructure impact and resource consumption this month.</p>
 
         <div className={styles.ringsRow}>
           <motion.div className={styles.ringCard} variants={item} initial="hidden" whileInView="show" viewport={{ once: true }}>
-            <ProgressRing value={248} max={500} color="#00E5CC" label="Water" size={140} stroke={10} />
             <div className={styles.ringDetail}>
+              <span className={styles.ringTopLabel} style={{ color: '#00E5CC' }}>
+                <Droplets size={14} /> WATER
+              </span>
               <span className={styles.ringBig}>248 L</span>
               <span className={styles.ringSmall}>of 500 L budget</span>
               <span className={styles.ringTrend} style={{ color: '#10B981' }}>
                 <TrendingDown size={14} /> 12% less than last month
               </span>
             </div>
+            <ProgressRing value={248} max={500} color="#00E5CC" label="Water" size={116} stroke={9} />
+            <svg className={styles.cardWave} viewBox="0 0 300 48" preserveAspectRatio="none">
+              <path d="M0,30 Q75,8 150,28 T300,18" fill="none" stroke="rgba(0, 229, 204, 0.4)" strokeWidth="1.5" />
+              <path d="M0,30 Q75,8 150,28 T300,18 L300,48 L0,48 Z" fill="rgba(0, 229, 204, 0.08)" />
+            </svg>
           </motion.div>
 
           <motion.div className={styles.ringCard} variants={item} initial="hidden" whileInView="show" viewport={{ once: true }}>
-            <ProgressRing value={42} max={100} color="#10B981" label="Carbon" size={140} stroke={10} />
             <div className={styles.ringDetail}>
+              <span className={styles.ringTopLabel} style={{ color: '#10B981' }}>
+                <Sprout size={14} /> CARBON
+              </span>
               <span className={styles.ringBig}>42 kg CO₂</span>
               <span className={styles.ringSmall}>of 100 kg budget</span>
               <span className={styles.ringTrend} style={{ color: '#10B981' }}>
                 <TrendingDown size={14} /> 8% reduction
               </span>
             </div>
+            <ProgressRing value={42} max={100} color="#10B981" label="Carbon" size={116} stroke={9} />
+            <svg className={styles.cardWave} viewBox="0 0 300 48" preserveAspectRatio="none">
+              <path d="M0,34 Q85,12 165,30 T300,14" fill="none" stroke="rgba(16, 185, 129, 0.4)" strokeWidth="1.5" />
+              <path d="M0,34 Q85,12 165,30 T300,14 L300,48 L0,48 Z" fill="rgba(16, 185, 129, 0.08)" />
+            </svg>
           </motion.div>
 
           <motion.div className={styles.ringCard} variants={item} initial="hidden" whileInView="show" viewport={{ once: true }}>
-            <ProgressRing value={397000} max={500000} color="#8B5CF6" label="Tokens" size={140} stroke={10} />
             <div className={styles.ringDetail}>
+              <span className={styles.ringTopLabel} style={{ color: '#8B5CF6' }}>
+                <Cpu size={14} /> TOKENS
+              </span>
               <span className={styles.ringBig}>397K tokens</span>
               <span className={styles.ringSmall}>of 500K monthly quota</span>
               <span className={styles.ringTrend} style={{ color: '#F59E0B' }}>
                 <Cpu size={14} /> 79% utilized
               </span>
             </div>
+            <ProgressRing value={397000} max={500000} color="#8B5CF6" label="Tokens" size={116} stroke={9} />
+            <svg className={styles.cardWave} viewBox="0 0 300 48" preserveAspectRatio="none">
+              <path d="M0,26 Q90,42 180,20 T300,26" fill="none" stroke="rgba(139, 92, 246, 0.4)" strokeWidth="1.5" />
+              <path d="M0,26 Q90,42 180,20 T300,26 L300,48 L0,48 Z" fill="rgba(139, 92, 246, 0.08)" />
+            </svg>
           </motion.div>
         </div>
       </div>
@@ -238,29 +272,31 @@ export default function ProfilePage() {
               const Icon = a.icon
               return (
                 <div key={i} className={`${styles.achievementItem} ${a.earned ? styles.earned : styles.locked}`}>
-                  <div
-                    className={styles.achievementIcon}
-                    style={{
-                      color: a.color,
-                      background: `${a.color}14`,
-                      borderColor: `${a.color}35`,
-                    }}
-                  >
-                    <Icon size={18} />
+                  <div className={styles.achievementTop}>
+                    <div
+                      className={styles.achievementIcon}
+                      style={{
+                        color: a.color,
+                        background: `${a.color}14`,
+                        borderColor: `${a.color}35`,
+                      }}
+                    >
+                      <Icon size={18} />
+                    </div>
+                    {a.earned ? (
+                      <span className={styles.checkmark}>
+                        <Check size={15} />
+                      </span>
+                    ) : (
+                      <span className={styles.lockIcon}>
+                        <Lock size={14} />
+                      </span>
+                    )}
                   </div>
-                  <div>
+                  <div className={styles.achievementText}>
                     <span className={styles.achievementName}>{a.name}</span>
                     <span className={styles.achievementDesc}>{a.desc}</span>
                   </div>
-                  {a.earned ? (
-                    <span className={styles.checkmark}>
-                      <Check size={16} />
-                    </span>
-                  ) : (
-                    <span className={styles.lockIcon}>
-                      <Lock size={14} />
-                    </span>
-                  )}
                 </div>
               )
             })}
@@ -289,6 +325,7 @@ export default function ProfilePage() {
             )
           })}
         </motion.div>
+      </div>
       </div>
     </div>
   )

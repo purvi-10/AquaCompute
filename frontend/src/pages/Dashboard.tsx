@@ -170,9 +170,24 @@ export default function Dashboard() {
     return () => ctx.revert()
   }, [])
 
+  const [activeSubTab, setActiveSubTab] = useState<'Overview' | 'Compute' | 'Data' | 'Models' | 'Infra'>('Overview')
+
+  const scrollToSection = (tab: 'Overview' | 'Compute' | 'Data' | 'Models' | 'Infra') => {
+    setActiveSubTab(tab)
+    const map: Record<string, string> = {
+      Overview: '.gsap-globe-section',
+      Compute: '.gsap-metric-cards',
+      Data: '.gsap-analytics',
+      Models: '.gsap-tables-row',
+      Infra: '.gsap-impact-panel',
+    }
+    const el = document.querySelector(map[tab])
+    if (el) el.scrollIntoView({ behavior: 'smooth', block: 'start' })
+  }
+
   return (
     <div className={styles.page} ref={dashboardRef}>
-      {/* 1. Subtle Environmental Background Particles & Ambient Glow */}
+      {/* 1. WebGL Pixel Space & Atmospheric Earth Horizon */}
       <DashboardBackground />
 
       <div className={styles.contentWrap}>
@@ -185,15 +200,31 @@ export default function Dashboard() {
             </div>
             <h1 className={styles.title}>System Overview</h1>
             <p className={styles.subtitle}>
-              Global AI compute telemetry & planetary resource intensity · November 2026
+              GLOBAL AI COMPUTE FOR PLANETARY &amp; WATER RESOURCE INTELLIGENCE
             </p>
           </div>
           <div className={styles.headerActions}>
             <button className={styles.predictBtn} onClick={() => navigate('/predict')}>
-              <Cpu size={16} /> New Prediction <ArrowRight size={14} />
+              NEW PREDICTION <ArrowRight size={14} />
             </button>
           </div>
         </header>
+
+        {/* Sub-navigation telemetry pills */}
+        <div className={styles.subNavRow}>
+          <div className={styles.subNavPills}>
+            {(['Overview', 'Compute', 'Data', 'Models', 'Infra'] as const).map(tab => (
+              <button
+                key={tab}
+                type="button"
+                onClick={() => scrollToSection(tab)}
+                className={`${styles.subNavPill} ${activeSubTab === tab ? styles.subNavPillActive : ''}`}
+              >
+                {tab}
+              </button>
+            ))}
+          </div>
+        </div>
 
         {/* 3. Main Visual Section: Interactive 3D Earth & Regional Node Inspector */}
         <div className="gsap-globe-section">

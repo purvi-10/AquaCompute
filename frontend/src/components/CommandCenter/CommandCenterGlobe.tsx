@@ -1,4 +1,5 @@
 import { useState } from 'react'
+import { useNavigate } from 'react-router-dom'
 import { motion, AnimatePresence } from 'framer-motion'
 import { Globe, Droplets, Zap, Cloud, Activity, CheckCircle2, ShieldCheck, ChevronRight } from 'lucide-react'
 import EarthCanvas from '../EarthCanvas/EarthCanvas'
@@ -108,6 +109,7 @@ const REGION_DATA: RegionProfile[] = [
 ]
 
 export default function CommandCenterGlobe() {
+  const navigate = useNavigate()
   const [selectedRegion, setSelectedRegion] = useState<RegionProfile>(REGION_DATA[0])
 
   const handleSelectCluster = (clusterName: string) => {
@@ -135,8 +137,12 @@ export default function CommandCenterGlobe() {
       </div>
 
       <div className={styles.mainGrid}>
-        {/* Left Side: 3D Interactive Earth Canvas */}
+        {/* Left Side: 3D Interactive Earth Canvas with Targeting Reticle */}
         <div className={styles.globeViewport}>
+          <span className={`${styles.reticle} ${styles.reticleTL}`} />
+          <span className={`${styles.reticle} ${styles.reticleTR}`} />
+          <span className={`${styles.reticle} ${styles.reticleBL}`} />
+          <span className={`${styles.reticle} ${styles.reticleBR}`} />
           <EarthCanvas
             selectedCluster={selectedRegion.name}
             onSelectCluster={handleSelectCluster}
@@ -237,22 +243,42 @@ export default function CommandCenterGlobe() {
                 </div>
               </div>
 
-              {/* Cooling & Telemetry Specs */}
+              {/* Cooling & Telemetry Specs + Live Sparkline */}
               <div className={styles.specBox}>
-                <div className={styles.specRow}>
-                  <span className={styles.specLabel}>Cooling Technology:</span>
-                  <span className={styles.specValue}>{selectedRegion.coolingType}</span>
+                <div className={styles.specRows}>
+                  <div className={styles.specRow}>
+                    <span className={styles.specLabel}>Cooling Technology:</span>
+                    <span className={styles.specValue}>{selectedRegion.coolingType}</span>
+                  </div>
+                  <div className={styles.specRow}>
+                    <span className={styles.specLabel}>Water Usage Effectiveness (WUE):</span>
+                    <span className={styles.specValue}>{selectedRegion.wue.toFixed(2)} L / kWh</span>
+                  </div>
+                  <div className={styles.specRow}>
+                    <span className={styles.specLabel}>Grid Clean Energy Share:</span>
+                    <span className={styles.specValue} style={{ color: '#10B981' }}>
+                      {Math.round((1 - selectedRegion.gridFactor / 0.9) * 100)}% Renewable / Nuclear
+                    </span>
+                  </div>
                 </div>
-                <div className={styles.specRow}>
-                  <span className={styles.specLabel}>Water Usage Effectiveness (WUE):</span>
-                  <span className={styles.specValue}>{selectedRegion.wue.toFixed(2)} L / kWh</span>
-                </div>
-                <div className={styles.specRow}>
-                  <span className={styles.specLabel}>Grid Clean Energy Share:</span>
-                  <span className={styles.specValue} style={{ color: '#10B981' }}>
-                    {Math.round((1 - selectedRegion.gridFactor / 0.9) * 100)}% Renewable / Nuclear
-                  </span>
-                </div>
+                <svg className={styles.specSparkline} viewBox="0 0 140 44" preserveAspectRatio="none">
+                  <defs>
+                    <linearGradient id="specSparkGrad" x1="0" y1="0" x2="0" y2="1">
+                      <stop offset="0%" stopColor="#00E5CC" stopOpacity="0.35" />
+                      <stop offset="100%" stopColor="#00E5CC" stopOpacity="0" />
+                    </linearGradient>
+                  </defs>
+                  <path
+                    d="M0,34 L22,28 L44,32 L68,18 L92,22 L116,10 L140,14 L140,44 L0,44 Z"
+                    fill="url(#specSparkGrad)"
+                  />
+                  <path
+                    d="M0,34 L22,28 L44,32 L68,18 L92,22 L116,10 L140,14"
+                    fill="none"
+                    stroke="#00E5CC"
+                    strokeWidth="1.75"
+                  />
+                </svg>
               </div>
 
               {/* Action Banner */}
@@ -261,10 +287,14 @@ export default function CommandCenterGlobe() {
                   <CheckCircle2 size={15} color="#00D6A0" />
                   <span>Green routing score available for this cluster</span>
                 </div>
-                <a href="#predict" className={styles.routingLink}>
+                <button
+                  type="button"
+                  onClick={() => navigate('/predict')}
+                  className={styles.routingLink}
+                >
                   <span>Simulate on {selectedRegion.name.split(' ')[0]}</span>
                   <ChevronRight size={14} />
-                </a>
+                </button>
               </div>
             </motion.div>
           </AnimatePresence>

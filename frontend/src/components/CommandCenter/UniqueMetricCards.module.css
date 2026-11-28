@@ -7,10 +7,12 @@
 
 .metricCard {
   position: relative;
-  background: var(--bg-card, #0D1718);
-  border: 1px solid var(--border, #1B3030);
-  border-radius: var(--radius-lg, 12px);
-  padding: 24px;
+  background: rgba(7, 16, 28, 0.72);
+  backdrop-filter: blur(14px);
+  -webkit-backdrop-filter: blur(14px);
+  border: 1px solid rgba(255, 255, 255, 0.08);
+  border-radius: 6px;
+  padding: 22px 24px;
   overflow: hidden;
   transition: transform 0.25s ease, border-color 0.25s ease, box-shadow 0.25s ease;
   cursor: default;

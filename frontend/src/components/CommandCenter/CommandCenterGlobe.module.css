@@ -1,12 +1,14 @@
 .commandGlobeCard {
-  background: linear-gradient(180deg, rgba(13, 23, 24, 0.85) 0%, rgba(8, 20, 16, 0.95) 100%);
-  border: 1px solid var(--border-light, #1B3030);
-  border-radius: var(--radius-xl);
+  background: linear-gradient(180deg, rgba(7, 16, 28, 0.76) 0%, rgba(4, 11, 20, 0.88) 100%);
+  backdrop-filter: blur(16px);
+  -webkit-backdrop-filter: blur(16px);
+  border: 1px solid rgba(0, 229, 204, 0.16);
+  border-radius: 6px;
   padding: 24px 28px;
-  margin-bottom: 28px;
+  margin-bottom: 24px;
   position: relative;
   overflow: hidden;
-  box-shadow: 0 16px 40px -12px rgba(0, 0, 0, 0.6);
+  box-shadow: 0 20px 50px -15px rgba(0, 0, 0, 0.7), inset 0 1px 0 rgba(255, 255, 255, 0.05);
 }
 
 .commandGlobeCard::before {
@@ -81,11 +83,25 @@
   position: relative;
   width: 100%;
   height: 440px;
-  background: transparent;
-  border-radius: var(--radius-lg);
+  background: radial-gradient(circle at center, rgba(0, 229, 204, 0.04) 0%, transparent 70%);
+  border-radius: 4px;
   overflow: hidden;
-  border: none;
+  border: 1px solid rgba(255, 255, 255, 0.04);
 }
+
+.reticle {
+  position: absolute;
+  width: 14px;
+  height: 14px;
+  border-color: rgba(0, 229, 204, 0.45);
+  border-style: solid;
+  pointer-events: none;
+  z-index: 4;
+}
+.reticleTL { top: 10px; left: 10px; border-width: 1.5px 0 0 1.5px; }
+.reticleTR { top: 10px; right: 10px; border-width: 1.5px 1.5px 0 0; }
+.reticleBL { bottom: 10px; left: 10px; border-width: 0 0 1.5px 1.5px; }
+.reticleBR { bottom: 10px; right: 10px; border-width: 0 1.5px 1.5px 0; }
 
 .globeFootnote {
   position: absolute;
@@ -258,13 +274,27 @@
 }
 
 .specBox {
-  background: rgba(5, 10, 15, 0.6);
-  border: 1px solid rgba(27, 48, 48, 0.8);
-  border-radius: 8px;
-  padding: 12px 14px;
+  background: rgba(5, 11, 20, 0.72);
+  border: 1px solid rgba(255, 255, 255, 0.07);
+  border-radius: 4px;
+  padding: 12px 16px;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 16px;
+}
+
+.specRows {
+  flex: 1;
   display: flex;
   flex-direction: column;
   gap: 8px;
+}
+
+.specSparkline {
+  width: 128px;
+  height: 44px;
+  flex-shrink: 0;
 }
 
 .specRow {
@@ -302,11 +332,16 @@
   display: inline-flex;
   align-items: center;
   gap: 4px;
-  color: #00E5D4;
-  font-size: 0.8rem;
-  font-weight: 500;
+  background: none;
+  border: none;
+  color: #00E5CC;
+  font-family: 'Barlow', sans-serif;
+  font-size: 0.82rem;
+  font-weight: 600;
+  letter-spacing: 0.04em;
   text-decoration: none;
-  transition: gap 0.2s ease;
+  cursor: pointer;
+  transition: gap 0.2s ease, color 0.2s ease;
 }
 .routingLink:hover {
   gap: 7px;

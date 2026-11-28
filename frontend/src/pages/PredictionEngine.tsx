@@ -3,8 +3,9 @@ import { motion, AnimatePresence } from 'framer-motion'
 import {
   Cpu, Droplets, Cloud, Zap, Globe, ArrowRight, AlertTriangle,
   ChevronDown, RotateCcw, Download, Layers, Info, CheckCircle2,
-  Sparkles, BarChart3, TrendingDown, Check
+  Sparkles, TrendingDown, Check, Play, History
 } from 'lucide-react'
+import DashboardBackground from '../components/DashboardBackground/DashboardBackground'
 import {
   BarChart, Bar, XAxis, YAxis, CartesianGrid, Tooltip,
   ResponsiveContainer, Cell, RadarChart, Radar, PolarGrid,
@@ -171,8 +172,8 @@ function Select({ value, onChange, options, label }: {
 }
 
 /* ── Number input ── */
-function NumberField({ value, onChange, label, min, max, step = 1, unit }: {
-  value: number; onChange: (v: number) => void; label: string; min: number; max: number; step?: number; unit?: string
+function NumberField({ value, onChange, label, min, max, step = 1, unit, minLabel, maxLabel }: {
+  value: number; onChange: (v: number) => void; label: string; min: number; max: number; step?: number; unit?: string; minLabel?: string; maxLabel?: string
 }) {
   return (
     <div className={styles.field}>
@@ -197,6 +198,10 @@ function NumberField({ value, onChange, label, min, max, step = 1, unit }: {
         max={max}
         step={step}
       />
+      <div className={styles.sliderRange}>
+        <span>{minLabel ?? min}</span>
+        <span>{maxLabel ?? max}</span>
+      </div>
     </div>
   )
 }
@@ -216,9 +221,14 @@ export default function PredictionEngine() {
   })
 
   const [result, setResult] = useState<PredictionResult | null>(null)
+  const [history, setHistory] = useState<Array<{ id: string; timestamp: string; config: WorkloadConfig; result: PredictionResult }>>([])
   const [isRunning, setIsRunning] = useState(false)
   const [pipelineStage, setPipelineStage] = useState(0)
-  const [activeTab, setActiveTab] = useState<'config' | 'results'>('config')
+  const [activeTab, setActiveTab] = useState<'config' | 'results' | 'history'>('config')
+
+  const prelim = useMemo(() => runPrediction(config), [config])
+  const selectedLoc = useMemo(() => locations.find(l => l.name === config.location) || locations[0], [config.location])
+  const selectedStressLabel = selectedLoc.waterStress > 0.7 ? 'Very High' : selectedLoc.waterStress > 0.5 ? 'High' : selectedLoc.waterStress > 0.3 ? 'Medium' : 'Low'
 
   const update = <K extends keyof WorkloadConfig>(key: K, value: WorkloadConfig[K]) => {
     setConfig(prev => ({ ...prev, [key]: value }))
@@ -234,6 +244,10 @@ export default function PredictionEngine() {
     setTimeout(() => {
       const r = runPrediction(config)
       setResult(r)
+      setHistory(prev => [
+        { id: Date.now().toString(), timestamp: new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' }), config: { ...config }, result: r },
+        ...prev,
+      ])
       setIsRunning(false)
       setActiveTab('results')
     }, 1900)
@@ -272,11 +286,14 @@ export default function PredictionEngine() {
 
   return (
     <div className={styles.page}>
+      <DashboardBackground />
+      <div className={styles.contentWrap}>
       {/* Header */}
       <header className={styles.header}>
         <div>
           <h1 className={styles.title}>
-            <Cpu size={28} className={styles.titleIcon} /> Prediction Engine
+            <span className={styles.titleIconBox}><Cpu size={22} className={styles.titleIcon} /></span>
+            Prediction Engine
           </h1>
           <p className={styles.subtitle}>
             Estimate the energy and water footprint of your AI workload
@@ -291,21 +308,46 @@ export default function PredictionEngine() {
         </div>
       </header>
 
-      {/* Tab Switcher */}
-      <div className={styles.tabs}>
+      {/* 3-Step Horizontal Stepper Bar */}
+      <div className={styles.stepperBar}>
         <button
-          className={`${styles.tab} ${activeTab === 'config' ? styles.activeTab : ''}`}
+          type="button"
+          className={`${styles.stepperItem} ${activeTab === 'config' ? styles.stepperActive : ''}`}
           onClick={() => setActiveTab('config')}
         >
-          <Layers size={16} /> Configuration
+          <span className={styles.stepNum}>1</span>
+          <div className={styles.stepText}>
+            <span className={styles.stepTitle}>CONFIGURE</span>
+            <span className={styles.stepSub}>Set workload, compute and environment</span>
+          </div>
         </button>
+
         <button
-          className={`${styles.tab} ${activeTab === 'results' ? styles.activeTab : ''}`}
+          type="button"
+          className={`${styles.stepperItem} ${activeTab === 'results' ? styles.stepperActive : ''}`}
           onClick={() => result && setActiveTab('results')}
           disabled={!result}
         >
-          <BarChart3 size={16} /> Results
-          {result && <span className={styles.resultBadge}><Check size={12} strokeWidth={2.5} /></span>}
+          <span className={styles.stepNum}>2</span>
+          <div className={styles.stepText}>
+            <span className={styles.stepTitle}>
+              RESULTS
+              {result && <span className={styles.resultBadge}><Check size={11} strokeWidth={2.5} /></span>}
+            </span>
+            <span className={styles.stepSub}>View prediction and impact analysis</span>
+          </div>
+        </button>
+
+        <button
+          type="button"
+          className={`${styles.stepperItem} ${activeTab === 'history' ? styles.stepperActive : ''}`}
+          onClick={() => setActiveTab('history')}
+        >
+          <span className={styles.stepNum}>3</span>
+          <div className={styles.stepText}>
+            <span className={styles.stepTitle}>HISTORY {history.length > 0 ? `(${history.length})` : ''}</span>
+            <span className={styles.stepSub}>Compare past predictions</span>
+          </div>
         </button>
       </div>
 
@@ -323,35 +365,38 @@ export default function PredictionEngine() {
               {/* Workload Section */}
               <div className={styles.configSection}>
                 <h3 className={styles.sectionLabel}>
-                  <Cpu size={16} /> Workload Configuration
+                  <Layers size={16} color="#00E5CC" /> Workload Configuration
                 </h3>
+                <p className={styles.sectionHint}>Define your AI workload and model details.</p>
                 <Select label="Workload Type" value={config.workloadType} onChange={v => update('workloadType', v)} options={workloadTypes} />
                 <Select label="Model Category" value={config.modelCategory} onChange={v => update('modelCategory', v)} options={modelCategories} />
                 {config.workloadType.includes('Inference') && (
-                  <NumberField label="Tokens" value={config.tokens} onChange={v => update('tokens', v)} min={100} max={100000} step={100} unit="count" />
+                  <NumberField label="Tokens" value={config.tokens} onChange={v => update('tokens', v)} min={100} max={100000} step={100} unit="count" minLabel="1K" maxLabel="10M" />
                 )}
-                <NumberField label="Batch Size" value={config.batchSize} onChange={v => update('batchSize', v)} min={1} max={512} />
+                <NumberField label="Batch Size" value={config.batchSize} onChange={v => update('batchSize', v)} min={1} max={512} minLabel="1" maxLabel="256" />
               </div>
 
               {/* Hardware Section */}
               <div className={styles.configSection}>
                 <h3 className={styles.sectionLabel}>
-                  <Zap size={16} /> Hardware & Infrastructure
+                  <Cpu size={16} color="#00E5CC" /> Compute Infrastructure
                 </h3>
+                <p className={styles.sectionHint}>Specify the hardware and efficiency parameters.</p>
                 <Select label="GPU Model" value={config.gpuModel} onChange={v => update('gpuModel', v)} options={gpuModels} />
-                <NumberField label="GPU Count" value={config.gpuCount} onChange={v => update('gpuCount', v)} min={1} max={64} />
-                <NumberField label="PUE" value={config.pue} onChange={v => update('pue', v)} min={1.0} max={2.5} step={0.05} unit="ratio" />
-                <NumberField label="WUE" value={config.wue} onChange={v => update('wue', v)} min={0.1} max={3.0} step={0.1} unit="L/kWh" />
+                <NumberField label="GPU Count" value={config.gpuCount} onChange={v => update('gpuCount', v)} min={1} max={64} minLabel="1" maxLabel="64" />
+                <NumberField label="PUE" value={config.pue} onChange={v => update('pue', v)} min={1.0} max={2.5} step={0.05} unit="Power Usage Effectiveness" minLabel="1.0" maxLabel="2.5" />
+                <NumberField label="WUE" value={config.wue} onChange={v => update('wue', v)} min={0.1} max={3.0} step={0.1} unit="Water Usage Effectiveness" minLabel="0.1" maxLabel="2.0" />
               </div>
 
               {/* Location Section */}
               <div className={styles.configSection}>
                 <h3 className={styles.sectionLabel}>
-                  <Globe size={16} /> Location & Environment
+                  <Globe size={16} color="#00E5CC" /> Location &amp; Environment
                 </h3>
+                <p className={styles.sectionHint}>Select the data centre location and view regional context.</p>
                 <Select label="Data Centre Location" value={config.location} onChange={v => update('location', v)} options={locations.map(l => l.name)} />
                 <div className={styles.locationInfo}>
-                  <Info size={14} />
+                  <Info size={15} color="#00E5CC" style={{ flexShrink: 0, marginTop: 2 }} />
                   <p>
                     Grid water factor and water stress are determined by location.
                     {config.location.includes('India') && (
@@ -363,28 +408,84 @@ export default function PredictionEngine() {
                     )}
                   </p>
                 </div>
+
+                {/* Regional Context Summary Card */}
+                <div className={styles.regionalContextCard}>
+                  <div className={styles.rcItem}>
+                    <span className={styles.rcTitle}>{selectedLoc.name}</span>
+                    <span className={styles.rcSub}>Regional context</span>
+                  </div>
+                  <div className={styles.rcItem}>
+                    <span className={styles.rcVal}>{(selectedLoc.gridFactor * 1.32).toFixed(2)} L/kWh</span>
+                    <span className={styles.rcSub}>Grid water factor</span>
+                  </div>
+                  <div className={styles.rcItem}>
+                    <span className={`${styles.rcBadge} ${selectedStressLabel === 'Low' ? styles.rcLow : selectedStressLabel === 'Medium' ? styles.rcMed : styles.rcHigh}`}>
+                      {selectedStressLabel}
+                    </span>
+                    <span className={styles.rcSub}>Water stress</span>
+                  </div>
+                </div>
               </div>
             </div>
 
-            {/* Predict Button */}
-            <motion.div className={styles.predictRow}>
+            {/* Bottom Docked Preliminary Estimate Bar */}
+            <motion.div
+              className={styles.prelimBar}
+              initial={{ opacity: 0, y: 12 }}
+              animate={{ opacity: 1, y: 0 }}
+              transition={{ duration: 0.35 }}
+            >
+              <div className={styles.prelimLeft}>
+                <div className={styles.prelimHeader}>
+                  <Sparkles size={15} color="#00E5CC" />
+                  <span className={styles.prelimTitle}>PRELIMINARY ESTIMATE</span>
+                  <span className={styles.prelimBadge}>Before running prediction</span>
+                </div>
+                <p className={styles.prelimSub}>Quick estimate based on typical model and regional factors.</p>
+              </div>
+
+              <div className={styles.prelimMetrics}>
+                <div className={styles.prelimPill} style={{ borderColor: 'rgba(245, 158, 11, 0.28)' }}>
+                  <Zap size={16} color="#F59E0B" />
+                  <div>
+                    <span className={styles.prelimVal}>~ {prelim.facilityEnergy.toFixed(2)} kWh</span>
+                    <span className={styles.prelimLbl}>Energy Use (est.)</span>
+                  </div>
+                </div>
+                <div className={styles.prelimPill} style={{ borderColor: 'rgba(0, 229, 204, 0.28)' }}>
+                  <Droplets size={16} color="#00E5CC" />
+                  <div>
+                    <span className={styles.prelimVal}>~ {prelim.totalWater.toFixed(2)} L</span>
+                    <span className={styles.prelimLbl}>Water Use (est.)</span>
+                  </div>
+                </div>
+                <div className={styles.prelimPill} style={{ borderColor: 'rgba(16, 185, 129, 0.28)' }}>
+                  <Cloud size={16} color="#10B981" />
+                  <div>
+                    <span className={styles.prelimVal}>~ {prelim.carbonEmissions.toFixed(2)} kg CO₂</span>
+                    <span className={styles.prelimLbl}>Carbon Impact (est.)</span>
+                  </div>
+                </div>
+              </div>
+
               <motion.button
                 className={styles.predictBtn}
                 onClick={handlePredict}
                 disabled={isRunning}
-                whileHover={{ scale: 1.02, boxShadow: '0 0 40px rgba(0,229,204,0.3)' }}
+                whileHover={{ scale: 1.02, boxShadow: '0 0 32px rgba(0,229,204,0.45)' }}
                 whileTap={{ scale: 0.98 }}
               >
                 {isRunning ? (
                   <div className={styles.loadingState}>
                     <div className={styles.spinner} />
-                    <span>Executing Regression Model...</span>
+                    <span>EXECUTING...</span>
                   </div>
                 ) : (
                   <>
-                    <Sparkles size={18} />
-                    <span>Run Environmental Prediction</span>
-                    <ArrowRight size={16} />
+                    <Play size={14} fill="currentColor" />
+                    <span>RUN ENVIRONMENTAL PREDICTION</span>
+                    <ArrowRight size={15} />
                   </>
                 )}
               </motion.button>
@@ -616,7 +717,48 @@ export default function PredictionEngine() {
             </div>
           </motion.div>
         )}
+
+        {/* ── HISTORY TAB ── */}
+        {activeTab === 'history' && (
+          <motion.div
+            key="history"
+            initial={{ opacity: 0, y: 12 }}
+            animate={{ opacity: 1, y: 0 }}
+            exit={{ opacity: 0, y: -12 }}
+            transition={{ duration: 0.25 }}
+            className={styles.historyCard}
+          >
+            <h3 className={styles.cardTitle}>
+              <History size={16} color="#00E5CC" /> Past Prediction Runs
+            </h3>
+            {history.length === 0 ? (
+              <div className={styles.historyEmpty}>
+                <p>No predictions recorded in this session yet. Configure a workload and run a prediction to compare runs here.</p>
+                <button className={styles.secondaryBtn} onClick={() => setActiveTab('config')}>
+                  Go to Configure
+                </button>
+              </div>
+            ) : (
+              <div className={styles.historyList}>
+                {history.map(item => (
+                  <div key={item.id} className={styles.historyRow}>
+                    <div>
+                      <span className={styles.historyTitle}>{item.config.workloadType} · {item.config.modelCategory}</span>
+                      <span className={styles.historyMeta}>{item.timestamp} · {item.config.gpuCount}x {item.config.gpuModel} · {item.config.location}</span>
+                    </div>
+                    <div className={styles.historyVals}>
+                      <span style={{ color: '#F59E0B' }}>{item.result.facilityEnergy.toFixed(2)} kWh</span>
+                      <span style={{ color: '#00E5CC' }}>{item.result.totalWater.toFixed(2)} L</span>
+                      <span style={{ color: '#10B981' }}>{item.result.carbonEmissions.toFixed(2)} kg CO₂</span>
+                    </div>
+                  </div>
+                ))}
+              </div>
+            )}
+          </motion.div>
+        )}
       </AnimatePresence>
+      </div>
     </div>
   )
 }

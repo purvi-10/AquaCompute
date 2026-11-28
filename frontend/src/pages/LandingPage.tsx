@@ -1,206 +1,222 @@
-import { useState, useEffect, useRef } from 'react'
-import { useNavigate } from 'react-router-dom'
-import { motion } from 'framer-motion'
-import { ArrowRight } from 'lucide-react'
-import EarthCanvas from '../components/EarthCanvas/EarthCanvas'
+import { useState, useEffect } from 'react'
+import { Link, useNavigate } from 'react-router-dom'
+import { motion, AnimatePresence } from 'framer-motion'
+import { ArrowRight, X, Radio, Cpu, Droplets, Globe } from 'lucide-react'
 import styles from './LandingPage.module.css'
 
-/* ── Particle canvas ── */
-function ParticleField() {
-  const canvasRef = useRef<HTMLCanvasElement>(null)
-
-  useEffect(() => {
-    const canvas = canvasRef.current!
-    const ctx = canvas.getContext('2d')!
-    let raf: number
-    const dpr = window.devicePixelRatio || 1
-
-    const resize = () => {
-      canvas.width = window.innerWidth * dpr
-      canvas.height = window.innerHeight * dpr
-      canvas.style.width = window.innerWidth + 'px'
-      canvas.style.height = window.innerHeight + 'px'
-      ctx.scale(dpr, dpr)
-    }
-    resize()
-    window.addEventListener('resize', resize)
-
-    interface Drop { x: number; y: number; vy: number; size: number; opacity: number }
-    const drops: Drop[] = Array.from({ length: 55 }, () => ({
-      x: Math.random() * window.innerWidth,
-      y: Math.random() * window.innerHeight,
-      vy: 0.3 + Math.random() * 0.9,
-      size: 1 + Math.random() * 2,
-      opacity: 0.08 + Math.random() * 0.3,
-    }))
-
-    const draw = () => {
-      ctx.clearRect(0, 0, window.innerWidth, window.innerHeight)
-      for (const d of drops) {
-        d.y += d.vy
-        if (d.y > window.innerHeight + 10) {
-          d.y = -10
-          d.x = Math.random() * window.innerWidth
-        }
-        ctx.beginPath()
-        ctx.arc(d.x, d.y, d.size, 0, Math.PI * 2)
-        ctx.fillStyle = `rgba(0, 229, 204, ${d.opacity})`
-        ctx.fill()
-      }
-      raf = requestAnimationFrame(draw)
-    }
-    draw()
-    return () => {
-      cancelAnimationFrame(raf)
-      window.removeEventListener('resize', resize)
-    }
-  }, [])
-
-  return <canvas ref={canvasRef} className={styles.particles} />
-}
-
-/* ── Typewriter with pixelated cursor ── */
-function TypeWriter({ lines }: { lines: { text: string; delay: number }[] }) {
-  const [displayed, setDisplayed] = useState<string[]>([])
-  const [currentLine, setCurrentLine] = useState(0)
-  const [charIndex, setCharIndex] = useState(0)
-  const [showCursor, setShowCursor] = useState(true)
-
-  useEffect(() => {
-    const cursorInterval = setInterval(() => setShowCursor(v => !v), 500)
-    return () => clearInterval(cursorInterval)
-  }, [])
-
-  useEffect(() => {
-    if (currentLine >= lines.length) return
-    const line = lines[currentLine]
-
-    if (charIndex === 0) {
-      const timer = setTimeout(() => setCharIndex(1), line.delay)
-      return () => clearTimeout(timer)
-    }
-
-    if (charIndex <= line.text.length) {
-      const timer = setTimeout(() => {
-        setDisplayed(prev => {
-          const copy = [...prev]
-          copy[currentLine] = line.text.slice(0, charIndex)
-          return copy
-        })
-        setCharIndex(c => c + 1)
-      }, 26 + Math.random() * 32)
-      return () => clearTimeout(timer)
-    }
-
-    // Line completed — proceed to next line
-    const timer = setTimeout(() => {
-      setCurrentLine(c => c + 1)
-      setCharIndex(0)
-    }, 550)
-    return () => clearTimeout(timer)
-  }, [currentLine, charIndex, lines])
-
-  return (
-    <div className={styles.typewriterBlock}>
-      {displayed.map((line, i) => (
-        <motion.p
-          key={i}
-          className={styles.typedLine}
-          initial={{ opacity: 0 }}
-          animate={{ opacity: 1 }}
-        >
-          {line}
-          {i === currentLine && currentLine < lines.length && (
-            <span className={`${styles.cursor} ${showCursor ? styles.visible : ''}`}>▌</span>
-          )}
-        </motion.p>
-      ))}
-      {currentLine >= lines.length && (
-        <span className={`${styles.cursor} ${showCursor ? styles.visible : ''}`}>▌</span>
-      )}
-    </div>
-  )
-}
-
-/* ── Main Landing Page (Focused Warning Experience with 3D Earth) ── */
 export default function LandingPage() {
   const navigate = useNavigate()
+  
+  // Mission mode: "aqua" (AquaCompute) or "kestrel" (exact Orbis text from reference image)
+  const [missionMode, setMissionMode] = useState<'aqua' | 'kestrel'>('aqua')
+  
+  // T-Minus real-time countdown timer
+  const [secondsRemaining, setSecondsRemaining] = useState(4938) // 01:22:18
+  
+  // Telemetry modal open state (triggered by WATCH ->)
+  const [showTelemetryModal, setShowTelemetryModal] = useState(false)
 
-  const lines = [
-    { text: 'You leave a trace on everything you touch. Including me.', delay: 400 },
-    { text: 'Every AI prompt drinks water. Every model run emits carbon.', delay: 350 },
-    { text: 'Tomorrow is already taking shape. I wish I could say the same for you.', delay: 350 },
-  ]
+  // Countdown timer effect
+  useEffect(() => {
+    const timer = setInterval(() => {
+      setSecondsRemaining(prev => (prev > 0 ? prev - 1 : 86400))
+    }, 1000)
+    return () => clearInterval(timer)
+  }, [])
+
+  // Format seconds to T-HH:MM:SS
+  const formatTMinus = (totalSec: number) => {
+    const h = Math.floor(totalSec / 3600).toString().padStart(2, '0')
+    const m = Math.floor((totalSec % 3600) / 60).toString().padStart(2, '0')
+    const s = (totalSec % 60).toString().padStart(2, '0')
+    return `T-${h}:${m}:${s}`
+  }
+
+  const toggleMission = (e: React.MouseEvent) => {
+    e.stopPropagation()
+    setMissionMode(prev => (prev === 'aqua' ? 'kestrel' : 'aqua'))
+  }
 
   return (
-    <div className={styles.page}>
-      <ParticleField />
+    <div className={styles.heroContainer}>
+      {/* ── Background Video & Poster ── */}
+      <div className={styles.mediaContainer}>
+        <video
+          className={styles.earthVideo}
+          src="/earth-rotate.mp4"
+          poster="/earth-poster.jpg"
+          autoPlay
+          loop
+          muted
+          playsInline
+        />
+      </div>
 
-      <div className={styles.heroLayout}>
-        {/* Left Column: Warning & Editorial Typewriter Message */}
-        <main className={styles.heroContent}>
-          <motion.div
-            className={styles.headerTag}
-            initial={{ opacity: 0, y: -20 }}
-            animate={{ opacity: 1, y: 0 }}
-            transition={{ duration: 0.8 }}
+      {/* ── Darkness Shade Overlay (matches Orbis .framer-e18c4d) ── */}
+      <div className={styles.shade} />
+
+      {/* ── Orbiting Satellite Marker (■) ── */}
+      <div className={styles.satelliteMarker}>
+        <div className={styles.markerSquare} />
+        <div className={styles.markerTooltip}>
+          <span className={styles.tooltipTitle}>
+            {missionMode === 'kestrel' ? 'KESTREL-2 ORBITER' : 'AQUA-1 ORBITER'}
+          </span>
+          <span>ALT: 524.2 KM // VEL: 7.61 KM/S</span>
+          <span>TELEMETRY: NOMINAL // STREAMING</span>
+        </div>
+      </div>
+
+      {/* ── Hero Copy / Content (Bottom-Left) ── */}
+      <motion.div
+        className={styles.heroCopy}
+        initial={{ opacity: 0, y: 30 }}
+        animate={{ opacity: 1, y: 0 }}
+        transition={{ duration: 1, delay: 0.2, ease: [0.16, 1, 0.3, 1] }}
+      >
+        {/* Count Slot / T-Minus */}
+        <div className={styles.countSlot}>
+          <div className={styles.tMinus}>
+            <span className={styles.liveIndicator} />
+            <span>{formatTMinus(secondsRemaining)}</span>
+            <button
+              onClick={toggleMission}
+              className={styles.modeToggle}
+              title="Toggle mission identifier"
+            >
+              [{missionMode === 'aqua' ? 'Aqua-1' : 'Kestrel-2'}]
+            </button>
+          </div>
+        </div>
+
+        {/* Main Condensed Headline */}
+        <div className={styles.titleContainer}>
+          <h1 className={styles.heroTitle}>
+            {missionMode === 'kestrel' ? (
+              <>KESTREL-2 FIRST<br />LIGHT</>
+            ) : (
+              <>AQUA-1 FIRST<br />LIGHT</>
+            )}
+          </h1>
+        </div>
+
+        {/* Action Buttons */}
+        <div className={styles.buttonGroup}>
+          <button
+            className={styles.actionButton}
+            onClick={() => setShowTelemetryModal(true)}
           >
-            <span className={styles.pulseDot} />
-            <span>ENVIRONMENTAL ADVISORY // AI COMPUTE FOOTPRINT</span>
-          </motion.div>
+            <span>Watch</span>
+            <ArrowRight size={13} />
+          </button>
 
-          <motion.h1
-            className={styles.heroTitle}
-            initial={{ opacity: 0, y: 30 }}
-            animate={{ opacity: 1, y: 0 }}
-            transition={{ duration: 1, delay: 0.2, ease: [0.16, 1, 0.3, 1] }}
+          <button
+            className={styles.secondaryActionButton}
+            onClick={() => navigate('/dashboard')}
           >
-            Hello, human.
-          </motion.h1>
+            <span>Explore</span>
+            <ArrowRight size={13} />
+          </button>
+        </div>
+      </motion.div>
 
+      {/* ── Bottom Right Framer-Style Badge ── */}
+      <Link to="/dashboard" className={styles.bottomBadge}>
+        <span className={styles.bottomBadgeDot} />
+        <span>AquaCompute // Orbital</span>
+      </Link>
+
+      {/* ── Mission Telemetry Modal (triggered by WATCH ->) ── */}
+      <AnimatePresence>
+        {showTelemetryModal && (
           <motion.div
+            className={styles.telemetryOverlay}
             initial={{ opacity: 0 }}
             animate={{ opacity: 1 }}
-            transition={{ delay: 0.6 }}
+            exit={{ opacity: 0 }}
+            onClick={() => setShowTelemetryModal(false)}
           >
-            <TypeWriter lines={lines} />
+            <motion.div
+              className={styles.telemetryModal}
+              initial={{ scale: 0.95, opacity: 0, y: 20 }}
+              animate={{ scale: 1, opacity: 1, y: 0 }}
+              exit={{ scale: 0.95, opacity: 0, y: 20 }}
+              transition={{ type: 'spring', damping: 25, stiffness: 300 }}
+              onClick={e => e.stopPropagation()}
+            >
+              <div className={styles.modalHeader}>
+                <div>
+                  <h2 className={styles.modalTitle}>
+                    {missionMode === 'kestrel' ? 'Kestrel-2 Telemetry' : 'Aqua-1 Telemetry Stream'}
+                  </h2>
+                  <p style={{ margin: '4px 0 0', color: 'rgba(255,255,255,0.5)', fontSize: '12px', fontFamily: 'JetBrains Mono' }}>
+                    LIVE ORBITAL SENSORS // SSO ALTITUDE 524 KM
+                  </p>
+                </div>
+                <button
+                  className={styles.closeButton}
+                  onClick={() => setShowTelemetryModal(false)}
+                >
+                  <X size={20} />
+                </button>
+              </div>
+
+              <div className={styles.telemetryGrid}>
+                <div className={styles.telemetryCard}>
+                  <div className={styles.cardLabel}>Mission Status</div>
+                  <div className={styles.cardValue} style={{ display: 'flex', alignItems: 'center', gap: '8px' }}>
+                    <Radio size={16} color="#10B981" />
+                    <span>FIRST LIGHT ACTIVE</span>
+                  </div>
+                </div>
+
+                <div className={styles.telemetryCard}>
+                  <div className={styles.cardLabel}>Water Conserved</div>
+                  <div className={styles.cardValue} style={{ display: 'flex', alignItems: 'center', gap: '8px' }}>
+                    <Droplets size={16} color="#00E5CC" />
+                    <span>4,290 L (92.4%)</span>
+                  </div>
+                </div>
+
+                <div className={styles.telemetryCard}>
+                  <div className={styles.cardLabel}>Compute Routing</div>
+                  <div className={styles.cardValue} style={{ display: 'flex', alignItems: 'center', gap: '8px' }}>
+                    <Cpu size={16} color="#3B82F6" />
+                    <span>ZERO-WATER SINK</span>
+                  </div>
+                </div>
+
+                <div className={styles.telemetryCard}>
+                  <div className={styles.cardLabel}>Orbital Pass</div>
+                  <div className={styles.cardValue} style={{ display: 'flex', alignItems: 'center', gap: '8px' }}>
+                    <Globe size={16} color="#F59E0B" />
+                    <span>LAT 20.3° N · 7.61 KM/S</span>
+                  </div>
+                </div>
+              </div>
+
+              <div style={{ display: 'flex', gap: '12px', justifyContent: 'flex-end' }}>
+                <button
+                  className={styles.secondaryActionButton}
+                  onClick={() => setShowTelemetryModal(false)}
+                >
+                  Close
+                </button>
+                <button
+                  className={styles.actionButton}
+                  onClick={() => {
+                    setShowTelemetryModal(false)
+                    navigate('/dashboard')
+                  }}
+                >
+                  <span>Open Console</span>
+                  <ArrowRight size={13} />
+                </button>
+              </div>
+            </motion.div>
           </motion.div>
-
-          <div className={styles.footerRow}>
-            <motion.p
-              className={styles.signoff}
-              initial={{ opacity: 0 }}
-              animate={{ opacity: 1 }}
-              transition={{ delay: 3.2, duration: 1 }}
-            >
-              — Earth.
-            </motion.p>
-
-            <motion.button
-              className={styles.ctaButton}
-              onClick={() => navigate('/dashboard')}
-              initial={{ opacity: 0, y: 15 }}
-              animate={{ opacity: 1, y: 0 }}
-              transition={{ delay: 3.8, duration: 0.6 }}
-              whileHover={{ scale: 1.03, borderColor: 'var(--cyan)' }}
-              whileTap={{ scale: 0.98 }}
-            >
-              <span>See your future</span>
-              <ArrowRight size={18} />
-            </motion.button>
-          </div>
-        </main>
-
-        {/* Right Column: 3D Interactive Earth & Particle Mesh */}
-        <motion.div
-          className={styles.heroVisual}
-          initial={{ opacity: 0, scale: 0.94 }}
-          animate={{ opacity: 1, scale: 1 }}
-          transition={{ duration: 1.2, delay: 0.3, ease: [0.16, 1, 0.3, 1] }}
-        >
-          <EarthCanvas />
-        </motion.div>
-      </div>
+        )}
+      </AnimatePresence>
     </div>
   )
 }

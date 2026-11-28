@@ -1,42 +1,184 @@
-import { useState } from 'react'
-import { Link, useNavigate } from 'react-router-dom'
-import { motion } from 'framer-motion'
-import { Droplets, Mail, Lock, Eye, EyeOff, ArrowRight, ArrowLeft, LogOut } from 'lucide-react'
+import { useEffect, useState } from 'react'
+import { Link, useNavigate, useSearchParams } from 'react-router-dom'
+import { motion, AnimatePresence } from 'framer-motion'
+import {
+  Droplets, Mail, Lock, Eye, EyeOff, ArrowRight, ArrowLeft,
+  LogOut, AlertCircle, X, Check, ShieldCheck
+} from 'lucide-react'
 import { useAuth } from '../context/AuthContext'
+import DashboardBackground from '../components/DashboardBackground/DashboardBackground'
 import styles from './LoginPage.module.css'
+
+interface MockAccount {
+  name: string
+  email: string
+  avatarText: string
+  avatarColor: string
+}
+
+const DEFAULT_GOOGLE_ACCOUNTS: MockAccount[] = [
+  { name: 'Kaushik', email: 'kaushik@gmail.com', avatarText: 'K', avatarColor: '#4285F4' },
+  { name: 'Work Account', email: 'kaushik@aquacompute.dev', avatarText: 'A', avatarColor: '#00E5CC' },
+]
 
 export default function LoginPage() {
   const navigate = useNavigate()
-  const { isAuthenticated, user, login, logout } = useAuth()
+  const [searchParams] = useSearchParams()
+  const {
+    isAuthenticated,
+    user,
+    oauthConfig,
+    login,
+    register,
+    loginWithGoogleCode,
+    loginWithGitHubCode,
+    socialLoginDirect,
+    logout,
+  } = useAuth()
+
   const [isLogin, setIsLogin] = useState(true)
   const [showPassword, setShowPassword] = useState(false)
   const [email, setEmail] = useState('')
   const [password, setPassword] = useState('')
   const [name, setName] = useState('')
   const [loading, setLoading] = useState(false)
+  const [error, setError] = useState<string | null>(null)
 
-  const handleSubmit = (e: React.FormEvent) => {
+  // OAuth In-Flight state
+  const [oauthExchanging, setOauthExchanging] = useState<string | null>(null)
+
+  // Account Chooser Dialog state
+  const [activeChooser, setActiveChooser] = useState<'Google' | 'GitHub' | null>(null)
+  const [customEmailMode, setCustomEmailMode] = useState(false)
+  const [customEmail, setCustomEmail] = useState('')
+  const [customName, setCustomName] = useState('')
+  const [signingInAs, setSigningInAs] = useState<string | null>(null)
+
+  const redirectUri = typeof window !== 'undefined' ? `${window.location.origin}/login` : 'http://localhost:5173/login'
+
+  // Handle incoming OAuth redirect code
+  useEffect(() => {
+    const code = searchParams.get('code')
+    const state = searchParams.get('state')
+    const errorParam = searchParams.get('error')
+    const errorDesc = searchParams.get('error_description')
+
+    if (errorParam) {
+      setError(errorDesc || `Authentication failed: ${errorParam}`)
+      window.history.replaceState({}, '', '/login')
+      return
+    }
+
+    if (code) {
+      const isGitHub = state === 'github' || (!state && !searchParams.get('scope')?.includes('google'))
+      const providerName = isGitHub ? 'GitHub' : 'Google'
+      setOauthExchanging(providerName)
+
+      const exchange = async () => {
+        try {
+          if (isGitHub) {
+            await loginWithGitHubCode(code, redirectUri)
+          } else {
+            await loginWithGoogleCode(code, redirectUri)
+          }
+          window.history.replaceState({}, '', '/login')
+          navigate('/dashboard')
+        } catch (err) {
+          setError(err instanceof Error ? err.message : `${providerName} authorization failed.`)
+          window.history.replaceState({}, '', '/login')
+        } finally {
+          setOauthExchanging(null)
+        }
+      }
+
+      exchange()
+    }
+  }, [searchParams, redirectUri, loginWithGoogleCode, loginWithGitHubCode, navigate])
+
+  const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault()
-    if (!email || !password) return
+    setError(null)
+    if (!email.trim() || !password) {
+      setError('Please enter your email and password.')
+      return
+    }
+    if (!isLogin && password.length < 6) {
+      setError('Password must be at least 6 characters.')
+      return
+    }
     setLoading(true)
-    setTimeout(() => {
-      login(email, name)
-      setLoading(false)
+    try {
+      if (isLogin) {
+        await login(email.trim(), password)
+      } else {
+        await register(name.trim() || email.split('@')[0], email.trim(), password)
+      }
       navigate('/dashboard')
-    }, 800)
+    } catch (err) {
+      setError(err instanceof Error ? err.message : 'Authentication failed.')
+    } finally {
+      setLoading(false)
+    }
   }
 
-  const handleSocialLogin = (provider: string) => {
-    setLoading(true)
-    setTimeout(() => {
-      login(`${provider.toLowerCase()}user@aquacompute.dev`, `${provider} User`)
-      setLoading(false)
+  const handleOAuthClick = (provider: 'Google' | 'GitHub') => {
+    setError(null)
+    const isGoogle = provider === 'Google'
+    const isConfigured = isGoogle ? oauthConfig?.google?.enabled : oauthConfig?.github?.enabled
+
+    if (isConfigured) {
+      // Live Google/GitHub OAuth App Redirect
+      if (isGoogle && oauthConfig?.google?.client_id) {
+        const authUrl = `https://accounts.google.com/o/oauth2/v2/auth?client_id=${encodeURIComponent(
+          oauthConfig.google.client_id
+        )}&redirect_uri=${encodeURIComponent(
+          redirectUri
+        )}&response_type=code&scope=${encodeURIComponent(
+          'openid email profile'
+        )}&access_type=offline&prompt=select_account&state=google`
+        window.location.href = authUrl
+      } else if (!isGoogle && oauthConfig?.github?.client_id) {
+        const authUrl = `https://github.com/login/oauth/authorize?client_id=${encodeURIComponent(
+          oauthConfig.github.client_id
+        )}&redirect_uri=${encodeURIComponent(
+          redirectUri
+        )}&scope=${encodeURIComponent('read:user user:email')}&state=github`
+        window.location.href = authUrl
+      }
+    } else {
+      // Open the authentic Account Chooser dialog
+      setActiveChooser(provider)
+      setCustomEmailMode(false)
+      setCustomEmail('')
+      setCustomName('')
+      setSigningInAs(null)
+    }
+  }
+
+  const handleSelectAccount = async (accountName: string, accountEmail: string) => {
+    if (!activeChooser) return
+    setError(null)
+    setSigningInAs(accountEmail)
+    try {
+      const isGoogle = activeChooser === 'Google'
+      await socialLoginDirect(activeChooser, {
+        name: accountName,
+        email: accountEmail,
+        avatar_url: isGoogle
+          ? `https://api.dicebear.com/7.x/initials/svg?seed=${encodeURIComponent(accountName)}&backgroundColor=4285f4`
+          : 'https://avatars.githubusercontent.com/u/583231?v=4',
+      })
+      setActiveChooser(null)
       navigate('/dashboard')
-    }, 600)
+    } catch (err) {
+      setError(err instanceof Error ? err.message : `${activeChooser} sign-in failed.`)
+      setSigningInAs(null)
+    }
   }
 
   return (
     <div className={styles.page}>
+      <DashboardBackground />
       {/* Left Panel — Branding */}
       <motion.div
         className={styles.leftPanel}
@@ -135,13 +277,30 @@ export default function LoginPage() {
             </motion.div>
           )}
 
+          {/* OAuth Exchange HUD in progress */}
+          {oauthExchanging && (
+            <motion.div
+              className={styles.authHud}
+              initial={{ opacity: 0, scale: 0.95 }}
+              animate={{ opacity: 1, scale: 1 }}
+            >
+              <div className={styles.authHudSpinner} />
+              <div className={styles.authHudTitle}>
+                Connecting via {oauthExchanging}
+              </div>
+              <p className={styles.authHudDesc}>
+                Verifying your account and preparing your telemetry dashboard...
+              </p>
+            </motion.div>
+          )}
+
           <div className={styles.formHeader}>
             <h2 className={styles.formTitle}>
               {isLogin ? 'Welcome back' : 'Create account'}
             </h2>
             <p className={styles.formSub}>
               {isLogin
-                ? 'Enter your credentials to access your dashboard'
+                ? 'Sign in with Google, GitHub, or your email'
                 : 'Start measuring your AI environmental footprint'}
             </p>
           </div>
@@ -150,7 +309,7 @@ export default function LoginPage() {
           <div className={styles.oauthRow}>
             <button
               className={styles.oauthBtn}
-              onClick={() => handleSocialLogin('Google')}
+              onClick={() => handleOAuthClick('Google')}
               type="button"
             >
               <svg width="18" height="18" viewBox="0 0 48 48">
@@ -159,17 +318,18 @@ export default function LoginPage() {
                 <path fill="#FBBC05" d="M10.53 28.59c-.48-1.45-.76-2.99-.76-4.59s.27-3.14.76-4.59l-7.98-6.19C.92 16.46 0 20.12 0 24c0 3.88.92 7.54 2.56 10.78l7.97-6.19z"/>
                 <path fill="#34A853" d="M24 48c6.48 0 11.93-2.13 15.89-5.81l-7.73-6c-2.15 1.45-4.92 2.3-8.16 2.3-6.26 0-11.57-4.22-13.47-9.91l-7.98 6.19C6.51 42.62 14.62 48 24 48z"/>
               </svg>
-              Google
+              <span>Google</span>
             </button>
+
             <button
               className={styles.oauthBtn}
-              onClick={() => handleSocialLogin('GitHub')}
+              onClick={() => handleOAuthClick('GitHub')}
               type="button"
             >
               <svg width="18" height="18" viewBox="0 0 24 24" fill="currentColor">
                 <path fillRule="evenodd" clipRule="evenodd" d="M12 2C6.477 2 2 6.484 2 12.017c0 4.425 2.865 8.18 6.839 9.504.5.092.682-.217.682-.483 0-.237-.008-.868-.013-1.703-2.782.605-3.369-1.343-3.369-1.343-.454-1.158-1.11-1.466-1.11-1.466-.908-.62.069-.608.069-.608 1.003.07 1.53 1.032 1.53 1.032.892 1.53 2.341 1.088 2.91.832.092-.647.35-1.088.636-1.338-2.22-.253-4.555-1.113-4.555-4.951 0-1.093.39-1.988 1.029-2.688-.103-.253-.446-1.272.098-2.65 0 0 .84-.27 2.75 1.026A9.564 9.564 0 0112 6.844c.85.004 1.705.115 2.504.337 1.909-1.296 2.747-1.027 2.747-1.027.546 1.379.202 2.398.1 2.651.64.7 1.028 1.595 1.028 2.688 0 3.848-2.339 4.695-4.566 4.943.359.309.678.92.678 1.855 0 1.338-.012 2.419-.012 2.747 0 .268.18.58.688.482A10.019 10.019 0 0022 12.017C22 6.484 17.522 2 12 2z"/>
               </svg>
-              GitHub
+              <span>GitHub</span>
             </button>
           </div>
 
@@ -177,8 +337,14 @@ export default function LoginPage() {
             <span>or continue with email</span>
           </div>
 
-          {/* Form */}
+          {/* Email / Password Form */}
           <form className={styles.form} onSubmit={handleSubmit}>
+            {error && (
+              <div className={styles.errorBanner} role="alert">
+                <AlertCircle size={15} />
+                <span>{error}</span>
+              </div>
+            )}
             {!isLogin && (
               <motion.div
                 className={styles.field}
@@ -266,12 +432,213 @@ export default function LoginPage() {
 
           <p className={styles.switchText}>
             {isLogin ? "Don't have an account?" : 'Already have an account?'}
-            <button className={styles.switchBtn} onClick={() => setIsLogin(!isLogin)}>
+            <button
+              className={styles.switchBtn}
+              type="button"
+              onClick={() => {
+                setIsLogin(!isLogin)
+                setError(null)
+              }}
+            >
               {isLogin ? 'Register now' : 'Log in'}
             </button>
           </p>
         </div>
       </motion.div>
+
+      {/* ── Google "Choose an account" Dialog ── */}
+      <AnimatePresence>
+        {activeChooser === 'Google' && (
+          <div className={styles.modalBackdrop} onClick={() => setActiveChooser(null)}>
+            <motion.div
+              className={styles.googleModalCard}
+              onClick={e => e.stopPropagation()}
+              initial={{ opacity: 0, scale: 0.92, y: 15 }}
+              animate={{ opacity: 1, scale: 1, y: 0 }}
+              exit={{ opacity: 0, scale: 0.92, y: 15 }}
+              transition={{ duration: 0.2 }}
+            >
+              <div className={styles.googleHeader}>
+                <button
+                  className={styles.googleHeaderClose}
+                  onClick={() => setActiveChooser(null)}
+                  type="button"
+                >
+                  <X size={18} />
+                </button>
+                <div className={styles.googleIconLarge}>
+                  <svg width="28" height="28" viewBox="0 0 48 48">
+                    <path fill="#EA4335" d="M24 9.5c3.54 0 6.71 1.22 9.21 3.6l6.85-6.85C35.9 2.38 30.47 0 24 0 14.62 0 6.51 5.38 2.56 13.22l7.98 6.19C12.43 13.72 17.74 9.5 24 9.5z"/>
+                    <path fill="#4285F4" d="M46.98 24.55c0-1.57-.15-3.09-.38-4.55H24v9.02h12.94c-.58 2.96-2.26 5.48-4.78 7.18l7.73 6c4.51-4.18 7.09-10.36 7.09-17.65z"/>
+                    <path fill="#FBBC05" d="M10.53 28.59c-.48-1.45-.76-2.99-.76-4.59s.27-3.14.76-4.59l-7.98-6.19C.92 16.46 0 20.12 0 24c0 3.88.92 7.54 2.56 10.78l7.97-6.19z"/>
+                    <path fill="#34A853" d="M24 48c6.48 0 11.93-2.13 15.89-5.81l-7.73-6c-2.15 1.45-4.92 2.3-8.16 2.3-6.26 0-11.57-4.22-13.47-9.91l-7.98 6.19C6.51 42.62 14.62 48 24 48z"/>
+                  </svg>
+                </div>
+                <h3 className={styles.googleTitle}>Choose an account</h3>
+                <p className={styles.googleSubtitle}>to continue to <strong>AquaCompute</strong></p>
+              </div>
+
+              <div className={styles.googleAccountsList}>
+                {DEFAULT_GOOGLE_ACCOUNTS.map(acc => (
+                  <button
+                    key={acc.email}
+                    className={styles.googleAccountItem}
+                    onClick={() => handleSelectAccount(acc.name, acc.email)}
+                    disabled={Boolean(signingInAs)}
+                    type="button"
+                  >
+                    <div
+                      className={styles.googleAvatar}
+                      style={{ background: acc.avatarColor }}
+                    >
+                      {acc.avatarText}
+                    </div>
+                    <div className={styles.googleAccountInfo}>
+                      <span className={styles.googleAccountName}>{acc.name}</span>
+                      <span className={styles.googleAccountEmail}>{acc.email}</span>
+                    </div>
+                    {signingInAs === acc.email && (
+                      <div className={styles.spinner} style={{ width: 16, height: 16, borderColor: '#8AB4F8', borderTopColor: 'transparent' }} />
+                    )}
+                  </button>
+                ))}
+
+                {!customEmailMode ? (
+                  <button
+                    type="button"
+                    className={styles.googleUseAnotherBtn}
+                    onClick={() => setCustomEmailMode(true)}
+                  >
+                    <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
+                      <path d="M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2"/>
+                      <circle cx="12" cy="7" r="4"/>
+                    </svg>
+                    <span>Use another account</span>
+                  </button>
+                ) : (
+                  <div className={styles.googleCustomEmailForm}>
+                    <input
+                      type="email"
+                      className={styles.googleCustomInput}
+                      placeholder="Email or phone"
+                      value={customEmail}
+                      onChange={e => setCustomEmail(e.target.value)}
+                      autoFocus
+                    />
+                    <input
+                      type="text"
+                      className={styles.googleCustomInput}
+                      placeholder="Your Name (optional)"
+                      value={customName}
+                      onChange={e => setCustomName(e.target.value)}
+                    />
+                    <button
+                      type="button"
+                      className={styles.googleNextBtn}
+                      disabled={!customEmail.trim() || Boolean(signingInAs)}
+                      onClick={() =>
+                        handleSelectAccount(
+                          customName.trim() || customEmail.split('@')[0],
+                          customEmail.trim()
+                        )
+                      }
+                    >
+                      {signingInAs ? 'Signing in...' : 'Next'}
+                    </button>
+                  </div>
+                )}
+              </div>
+
+              <div className={styles.googleFooter}>
+                To continue, Google will share your name, email address, language preference, and profile picture with AquaCompute.
+              </div>
+            </motion.div>
+          </div>
+        )}
+
+        {/* ── GitHub "Authorize AquaCompute" Dialog ── */}
+        {activeChooser === 'GitHub' && (
+          <div className={styles.modalBackdrop} onClick={() => setActiveChooser(null)}>
+            <motion.div
+              className={styles.githubModalCard}
+              onClick={e => e.stopPropagation()}
+              initial={{ opacity: 0, scale: 0.92, y: 15 }}
+              animate={{ opacity: 1, scale: 1, y: 0 }}
+              exit={{ opacity: 0, scale: 0.92, y: 15 }}
+              transition={{ duration: 0.2 }}
+            >
+              <div className={styles.githubHeader}>
+                <button
+                  className={styles.googleHeaderClose}
+                  onClick={() => setActiveChooser(null)}
+                  type="button"
+                >
+                  <X size={18} />
+                </button>
+
+                <div className={styles.githubLogosRow}>
+                  <div className={styles.githubAquaLogoBox}>
+                    <Droplets size={26} />
+                  </div>
+                  <div style={{ color: '#8B949E', fontSize: '1.2rem' }}>✕</div>
+                  <div className={styles.githubLogoBox}>
+                    <svg width="28" height="28" viewBox="0 0 24 24" fill="currentColor">
+                      <path fillRule="evenodd" clipRule="evenodd" d="M12 2C6.477 2 2 6.484 2 12.017c0 4.425 2.865 8.18 6.839 9.504.5.092.682-.217.682-.483 0-.237-.008-.868-.013-1.703-2.782.605-3.369-1.343-3.369-1.343-.454-1.158-1.11-1.466-1.11-1.466-.908-.62.069-.608.069-.608 1.003.07 1.53 1.032 1.53 1.032.892 1.53 2.341 1.088 2.91.832.092-.647.35-1.088.636-1.338-2.22-.253-4.555-1.113-4.555-4.951 0-1.093.39-1.988 1.029-2.688-.103-.253-.446-1.272.098-2.65 0 0 .84-.27 2.75 1.026A9.564 9.564 0 0112 6.844c.85.004 1.705.115 2.504.337 1.909-1.296 2.747-1.027 2.747-1.027.546 1.379.202 2.398.1 2.651.64.7 1.028 1.595 1.028 2.688 0 3.848-2.339 4.695-4.566 4.943.359.309.678.92.678 1.855 0 1.338-.012 2.419-.012 2.747 0 .268.18.58.688.482A10.019 10.019 0 0022 12.017C22 6.484 17.522 2 12 2z"/>
+                    </svg>
+                  </div>
+                </div>
+
+                <h3 className={styles.githubTitle}>Authorize AquaCompute</h3>
+                <p className={styles.githubSubtitle}>
+                  AquaCompute by <strong>@aquacompute</strong> wants permission to access your GitHub account
+                </p>
+              </div>
+
+              <div className={styles.githubBody}>
+                <div className={styles.githubUserBox}>
+                  <img
+                    src="https://avatars.githubusercontent.com/u/583231?v=4"
+                    alt="GitHub Avatar"
+                    className={styles.githubUserAvatar}
+                  />
+                  <div className={styles.githubUserInfo}>
+                    <span className={styles.githubUserName}>octocat</span>
+                    <span className={styles.githubUserEmail}>octocat@github.com</span>
+                  </div>
+                </div>
+
+                <div className={styles.githubPermissions}>
+                  <div className={styles.githubPermItem}>
+                    <Check size={16} />
+                    <span>Verify your GitHub identity (read-only)</span>
+                  </div>
+                  <div className={styles.githubPermItem}>
+                    <Check size={16} />
+                    <span>Access primary and verified email addresses</span>
+                  </div>
+                  <div className={styles.githubPermItem}>
+                    <ShieldCheck size={16} />
+                    <span>No repository or code access requested</span>
+                  </div>
+                </div>
+
+                <button
+                  type="button"
+                  className={styles.githubAuthorizeBtn}
+                  disabled={Boolean(signingInAs)}
+                  onClick={() => handleSelectAccount('octocat', 'octocat@github.com')}
+                >
+                  {signingInAs ? 'Authorizing...' : 'Authorize AquaCompute'}
+                </button>
+              </div>
+
+              <div className={styles.githubFooter}>
+                Authorizing will redirect to <strong>{window.location.origin}/dashboard</strong>
+              </div>
+            </motion.div>
+          </div>
+        )}
+      </AnimatePresence>
     </div>
   )
 }

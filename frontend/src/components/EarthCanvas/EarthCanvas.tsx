@@ -1,12 +1,36 @@
 import { useEffect, useRef, useState, useCallback } from 'react'
 import * as THREE from 'three'
-import {
-  generateEarthTexture,
-  generateLandPoints,
-  latLonToVector3,
-  COMPUTE_CLUSTERS
-} from './generateEarthTexture'
 import styles from './EarthCanvas.module.css'
+
+export interface ComputeCluster {
+  name: string
+  lat: number
+  lon: number
+  val: string
+}
+
+export function latLonToVector3(lat: number, lon: number, radius: number): THREE.Vector3 {
+  const phi = (90 - lat) * (Math.PI / 180)
+  const theta = (lon + 180) * (Math.PI / 180)
+  const x = -(radius * Math.sin(phi) * Math.cos(theta))
+  const z = radius * Math.sin(phi) * Math.sin(theta)
+  const y = radius * Math.cos(phi)
+  return new THREE.Vector3(x, y, z)
+}
+
+export const COMPUTE_CLUSTERS: ComputeCluster[] = [
+  { name: 'US-East (Virginia)', lat: 39.0, lon: -77.4, val: '64 Nodes · 1.22 PUE' },
+  { name: 'US-West (Oregon)', lat: 44.1, lon: -121.2, val: '48 Nodes · 1.18 PUE' },
+  { name: 'US-Central (Iowa)', lat: 41.5, lon: -93.6, val: '36 Nodes · 1.20 PUE' },
+  { name: 'EU-West (Dublin)', lat: 53.3, lon: -6.2, val: '40 Nodes · 1.16 PUE' },
+  { name: 'EU-Central (Frankfurt)', lat: 50.1, lon: 8.6, val: '52 Nodes · 1.21 PUE' },
+  { name: 'EU-North (Stockholm)', lat: 59.3, lon: 18.0, val: '32 Nodes · 1.12 PUE' },
+  { name: 'AP-Northeast (Tokyo)', lat: 35.6, lon: 139.6, val: '44 Nodes · 1.25 PUE' },
+  { name: 'AP-South (Mumbai)', lat: 19.0, lon: 72.8, val: '56 Nodes · 1.34 PUE' },
+  { name: 'AP-Southeast (Singapore)', lat: 1.3, lon: 103.8, val: '42 Nodes · 1.28 PUE' },
+  { name: 'SA-East (São Paulo)', lat: -23.5, lon: -46.6, val: '28 Nodes · 1.24 PUE' },
+  { name: 'AP-Southeast (Sydney)', lat: -33.8, lon: 151.2, val: '30 Nodes · 1.22 PUE' },
+]
 
 // Energy connections between data center regions
 const NETWORK_CONNECTIONS: [number, number][] = [
@@ -101,34 +125,65 @@ export default function EarthCanvas({
     const globeGroup = new THREE.Group()
     scene.add(globeGroup)
 
-    // 3. Globe Core Sphere
+    // 3. Photorealistic 2K NASA Satellite Globe + Swirling Cloud Sphere
     const globeRadius = compact ? 2.25 : 2.4
-    const { texture: earthTexture } = generateEarthTexture()
+    const texLoader = new THREE.TextureLoader()
+    const earthTexture = texLoader.load('/earth_atmos_2048.jpg')
+    earthTexture.colorSpace = THREE.SRGBColorSpace
+    const specularTexture = texLoader.load('/earth_specular_2048.jpg')
+    const cloudsTexture = texLoader.load('/earth_clouds_1024.png')
 
     const globeGeo = new THREE.SphereGeometry(globeRadius, 64, 64)
-    const globeMat = new THREE.MeshStandardMaterial({
+    const globeMat = new THREE.MeshPhongMaterial({
       map: earthTexture,
-      roughness: 0.72,
-      metalness: 0.18,
-      emissive: new THREE.Color('#002B24'),
-      emissiveIntensity: 0.28
+      specularMap: specularTexture,
+      specular: new THREE.Color('#38BDF8'),
+      shininess: 24,
+      emissive: new THREE.Color('#02182B'),
+      emissiveIntensity: 0.18
     })
     const globeMesh = new THREE.Mesh(globeGeo, globeMat)
     globeGroup.add(globeMesh)
 
-    // 4. Landmass Holographic Points Layer
-    const landPointsArr = generateLandPoints(3200, globeRadius + 0.012)
-    const landGeo = new THREE.BufferGeometry()
-    landGeo.setAttribute('position', new THREE.BufferAttribute(landPointsArr, 3))
-    const landMat = new THREE.PointsMaterial({
-      color: new THREE.Color('#00E5D4'),
-      size: 0.024,
+    // 4. Independent Swirling Cloud Layer
+    const cloudGeo = new THREE.SphereGeometry(globeRadius * 1.014, 64, 64)
+    const cloudMat = new THREE.MeshPhongMaterial({
+      map: cloudsTexture,
       transparent: true,
-      opacity: 0.75,
-      blending: THREE.AdditiveBlending
+      opacity: 0.85,
+      depthWrite: false
     })
-    const landPointsMesh = new THREE.Points(landGeo, landMat)
-    globeGroup.add(landPointsMesh)
+    const cloudMesh = new THREE.Mesh(cloudGeo, cloudMat)
+    globeGroup.add(cloudMesh)
+
+    // 4b. Concentric Orbital Satellite Rings
+    const orbitGroup = new THREE.Group()
+    globeGroup.add(orbitGroup)
+    const orbitSpecs = [
+      { radius: globeRadius * 1.32, tiltX: 0.42, tiltZ: 0.28, opacity: 0.28, color: '#00E5CC' },
+      { radius: globeRadius * 1.48, tiltX: -0.35, tiltZ: -0.45, opacity: 0.18, color: '#00B4D8' },
+    ]
+    const orbitRings: THREE.LineLoop[] = []
+    orbitSpecs.forEach(spec => {
+      const segs = 96
+      const pts: THREE.Vector3[] = []
+      for (let s = 0; s < segs; s++) {
+        const ang = (s / segs) * Math.PI * 2
+        pts.push(new THREE.Vector3(Math.cos(ang) * spec.radius, 0, Math.sin(ang) * spec.radius))
+      }
+      const oGeo = new THREE.BufferGeometry().setFromPoints(pts)
+      const oMat = new THREE.LineBasicMaterial({
+        color: new THREE.Color(spec.color),
+        transparent: true,
+        opacity: spec.opacity,
+        blending: THREE.AdditiveBlending,
+      })
+      const loop = new THREE.LineLoop(oGeo, oMat)
+      loop.rotation.x = spec.tiltX
+      loop.rotation.z = spec.tiltZ
+      orbitGroup.add(loop)
+      orbitRings.push(loop)
+    })
 
     // 5. Custom Atmospheric Rim Glow (Fresnel Shader)
     const atmosphereVertexShader = `
@@ -305,15 +360,15 @@ export default function EarthCanvas({
     const networkLinesMesh = new THREE.LineSegments(networkLinesGeo, networkLinesMat)
     globeGroup.add(networkLinesMesh)
 
-    // 9. Scene Lighting
-    const ambientLight = new THREE.AmbientLight('#0A1A24', 2.8)
+    // 9. Scene Lighting (Bright orbital sunlight + soft cyan ambient)
+    const ambientLight = new THREE.AmbientLight('#4DD0E1', 1.45)
     scene.add(ambientLight)
 
-    const mainLight = new THREE.DirectionalLight('#00FFE5', 2.2)
+    const mainLight = new THREE.DirectionalLight('#FFFFFF', 2.4)
     mainLight.position.set(6, 4, 8)
     scene.add(mainLight)
 
-    const secondaryLight = new THREE.DirectionalLight('#00A878', 1.6)
+    const secondaryLight = new THREE.DirectionalLight('#22D3EE', 1.2)
     secondaryLight.position.set(-6, -3, -4)
     scene.add(secondaryLight)
 
@@ -340,8 +395,8 @@ export default function EarthCanvas({
     const onPointerMove = (e: PointerEvent) => {
       const normX = (e.clientX / window.innerWidth) * 2 - 1
       const normY = (e.clientY / window.innerHeight) * 2 - 1
-      targetParallaxX = normX * 0.22
-      targetParallaxY = -normY * 0.22
+      targetParallaxX = normX * 0.08
+      targetParallaxY = -normY * 0.08
 
       if (!isDragging) return
       const deltaX = e.clientX - prevMouseX
@@ -403,15 +458,22 @@ export default function EarthCanvas({
 
     // 11. Animation Loop
     let animationFrameId: number
+    const clock = new THREE.Clock()
 
     const animate = () => {
       animationFrameId = requestAnimationFrame(animate)
 
       if (document.hidden) return
 
-      // Continuous gentle rotation when not dragging
+      const elapsed = prefersReducedMotion ? 0 : clock.getElapsedTime()
+      cloudMesh.rotation.y = elapsed * 0.005
+      orbitRings.forEach((ring, idx) => {
+        ring.rotation.y = elapsed * (idx === 0 ? 0.04 : -0.025)
+      })
+
+      // Continuous serene rotation when not dragging
       if (!isDragging && !prefersReducedMotion) {
-        targetRotationRef.current.y += 0.0014
+        targetRotationRef.current.y += 0.00045
       }
 
       // Smooth inertia interpolation
@@ -509,8 +571,10 @@ export default function EarthCanvas({
       globeGeo.dispose()
       globeMat.dispose()
       earthTexture.dispose()
-      landGeo.dispose()
-      landMat.dispose()
+      specularTexture.dispose()
+      cloudGeo.dispose()
+      cloudMat.dispose()
+      cloudsTexture.dispose()
       innerAtmoGeo.dispose()
       innerAtmoMat.dispose()
       particlesGeo.dispose()
