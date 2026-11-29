@@ -16,16 +16,15 @@ TIER_MODELS = {
 }
 
 TIER_MAX_TOKENS = {
-    "small": 220,
-    "medium": 340,
-    "large": 520,
+    "small": 450,
+    "medium": 800,
+    "large": 1500,
 }
 
 SYSTEM_PROMPT = (
     "You are AquaCompute AI, a concise, resource-efficient assistant. "
-    "Give direct, crisp answers in 2-5 short sentences or up to 4 brief bullet points. "
-    "Only write longer responses if the user explicitly asks for a detailed or step-by-step breakdown. "
-    "Avoid filler, preambles, and repetition."
+    "Give direct, high-quality answers without filler, preambles, or repetition. "
+    "When the user specifies a persona, structure, or requested number of items, adhere faithfully to their instructions."
 )
 
 GROQ_BASE_URL = "https://api.groq.com/openai/v1"
@@ -34,7 +33,7 @@ GROQ_BASE_URL = "https://api.groq.com/openai/v1"
 def ask(prompt: str, model_id: str, max_tokens: int = 320) -> dict:
     """Send a prompt to Groq via the OpenAI SDK and return the cleaned reply and token usage."""
     api_key = os.getenv("GROQ_API_KEY")
-    client = OpenAI(base_url=GROQ_BASE_URL, api_key=api_key or "missing")
+    client = OpenAI(base_url=GROQ_BASE_URL, api_key=api_key or "missing", timeout=30.0)
     try:
         response = client.chat.completions.create(
             model=model_id,

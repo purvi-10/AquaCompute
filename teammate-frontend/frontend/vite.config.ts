@@ -10,6 +10,11 @@ export default defineConfig({
       '/chat': {
         target: 'http://127.0.0.1:8000',
         changeOrigin: true,
+        bypass: (req) => {
+          if (req.headers.accept?.includes('text/html')) {
+            return '/index.html'
+          }
+        },
       },
       '/history': {
         target: 'http://127.0.0.1:8000',

@@ -5,3 +5,4 @@ python-dotenv
 tiktoken
 pytest
 httpx
+redis>=5.0.0

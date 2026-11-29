@@ -146,7 +146,12 @@ export default function LoginPage() {
         window.location.href = authUrl
       }
     } else {
-      // Open the authentic Account Chooser dialog
+      // Mock social login is strictly disabled outside development/test mode
+      if (!import.meta.env.DEV) {
+        setError(`${provider} OAuth is not configured on this server. Please contact an administrator to configure OAuth.`)
+        return
+      }
+      // Open the development Account Chooser dialog
       setActiveChooser(provider)
       setCustomEmailMode(false)
       setCustomEmail('')

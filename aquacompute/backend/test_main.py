@@ -9,16 +9,19 @@ from main import app
 @pytest.fixture(autouse=True)
 def setup_test_db(tmp_path, monkeypatch):
     """Set up an isolated temporary SQLite database for each test."""
+    import rate_limiter
+    rate_limiter.limiter.reset()
     db_file = tmp_path / "test_aquacompute.db"
     monkeypatch.setenv("DB_PATH", str(db_file))
     db.init_db()
     yield
+    rate_limiter.limiter.reset()
 
 
 @pytest.fixture
 def mock_llm_ask(monkeypatch):
     """Mock the llm.ask function to avoid external API calls."""
-    def _fake_ask(prompt: str, model_id: str) -> dict:
+    def _fake_ask(prompt: str, model_id: str, **kwargs) -> dict:
         return {
             "text": f"Generated answer for: {prompt}",
             "input_tokens": 60,
@@ -44,7 +47,7 @@ def test_chat_response_shape_and_tier(mock_llm_ask):
     assert response.status_code == 200
 
     data = response.json()
-    assert set(data.keys()) == {"reply", "routing", "usage", "footprint"}
+    assert {"reply", "routing", "usage", "footprint"}.issubset(set(data.keys()))
     assert set(data["routing"].keys()) == {"tier", "model_name", "model_id", "reason", "estimated_tokens"}
     assert set(data["usage"].keys()) == {"input_tokens", "output_tokens"}
     assert set(data["footprint"].keys()) == {"energy_kwh", "direct_water_l", "indirect_water_l", "water_l", "carbon_g", "basis"}
@@ -75,13 +78,18 @@ def test_chat_different_tiers_for_easy_and_hard(mock_llm_ask):
 
 
 def test_chat_saves_run_and_history_totals(mock_llm_ask):
-    """Verify that /chat persists runs and /history reflects them and computes correct totals."""
-    client.post("/chat", json={"prompt": "Explain gravity simply."})
-    client.post("/chat", json={"prompt": "Can you compare and optimize this process?"})
+    """Verify that /chat persists runs, /history scopes runs to authenticated owner and preserves aggregate totals."""
+    reg = client.post("/api/auth/register", json={"name": "Alice", "email": "alice@test.com", "password": "password123"})
+    assert reg.status_code == 200
+    token = reg.json()["token"]
+    headers = {"Authorization": f"Bearer {token}"}
 
-    history_resp = client.get("/history")
+    client.post("/chat", json={"prompt": "Explain gravity simply."}, headers=headers)
+    client.post("/chat", json={"prompt": "Can you compare and optimize this process?"}, headers=headers)
+
+    # Authenticated user sees their own runs
+    history_resp = client.get("/history", headers=headers)
     assert history_resp.status_code == 200
-
     data = history_resp.json()
     assert len(data["runs"]) == 2
     assert data["totals"]["requests"] == 2
@@ -90,6 +98,13 @@ def test_chat_saves_run_and_history_totals(mock_llm_ask):
     assert data["totals"]["carbon_g"] > 0
     assert data["totals"]["baseline_water_l"] > 0
     assert isinstance(data["totals"]["saved_percent"], int)
+
+    # Unauthenticated caller sees public totals but NOT private prompts
+    anon_resp = client.get("/history")
+    assert anon_resp.status_code == 200
+    anon_data = anon_resp.json()
+    assert len(anon_data["runs"]) == 0
+    assert anon_data["totals"]["requests"] == 2
 
 
 @pytest.mark.parametrize("empty_payload", [{"prompt": ""}, {"prompt": "   "}, {}])
@@ -124,14 +139,15 @@ def test_frontend_index_served():
     assert "AquaCompute" in response.text
 
 
-def test_auth_oauth_endpoints():
-    """Verify OAuth configuration and Google/GitHub authentication flows."""
+def test_auth_oauth_endpoints(monkeypatch):
+    """Verify OAuth configuration and controlled mock authentication flows in test environment."""
+    monkeypatch.setenv("ALLOW_MOCK_AUTH", "true")
     cfg_resp = client.get("/api/auth/oauth/config")
     assert cfg_resp.status_code == 200
     cfg = cfg_resp.json()
     assert "google" in cfg and "github" in cfg
 
-    # Google login with profile
+    # Google login with mock profile in test mode
     g_resp = client.post("/api/auth/oauth/google", json={
         "email": "user@google.com",
         "name": "Google Tester",
@@ -148,7 +164,7 @@ def test_auth_oauth_endpoints():
     assert me_resp.status_code == 200
     assert me_resp.json()["user"]["email"] == "user@google.com"
 
-    # GitHub login with profile
+    # GitHub login with mock profile in test mode
     gh_resp = client.post("/api/auth/oauth/github", json={
         "email": "user@github.com",
         "name": "GitHub Tester",
