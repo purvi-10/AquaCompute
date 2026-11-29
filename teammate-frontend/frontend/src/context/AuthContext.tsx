@@ -130,6 +130,28 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
       })
   }, [token])
 
+  const extractErrorMessage = (data: any, res: Response, fallback: string): string => {
+    if (typeof data?.detail === 'string' && data.detail.trim()) {
+      return data.detail
+    }
+    if (Array.isArray(data?.detail)) {
+      return data.detail.map((e: any) => e.msg || JSON.stringify(e)).join('; ')
+    }
+    if (res.status === 404) {
+      return 'Backend service endpoint not found (HTTP 404). Please verify VITE_API_BASE_URL.'
+    }
+    if (res.status === 409) {
+      return 'An account with this email already exists.'
+    }
+    if (res.status === 429) {
+      return 'Too many attempts. Please wait a few moments and try again.'
+    }
+    if (res.status === 502 || res.status === 503 || res.status === 504) {
+      return 'Backend server is starting up or unavailable. Please retry in a few seconds.'
+    }
+    return fallback
+  }
+
   const login = async (email: string, password: string) => {
     const res = await fetch(apiUrl('/api/auth/login'), {
       method: 'POST',
@@ -138,7 +160,7 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
     })
     const data = await res.json().catch(() => ({}))
     if (!res.ok) {
-      throw new Error(data.detail || 'Invalid email or password.')
+      throw new Error(extractErrorMessage(data, res, 'Invalid email or password.'))
     }
     persistSession(data.token, data.user)
   }
@@ -151,7 +173,7 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
     })
     const data = await res.json().catch(() => ({}))
     if (!res.ok) {
-      throw new Error(data.detail || 'Could not create account.')
+      throw new Error(extractErrorMessage(data, res, 'Could not create account.'))
     }
     persistSession(data.token, data.user)
   }
