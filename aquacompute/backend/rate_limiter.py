@@ -517,3 +517,23 @@ def enforce_predict_rate_limit(request: Request, user_id: int | None) -> None:
             window_seconds=60,
             detail="Prediction simulation rate limit exceeded for guest requests. Please sign in or wait a moment.",
         )
+
+
+def enforce_analytics_rate_limit(request: Request, user_id: int | None) -> None:
+    """Enforce limits on profile analytics query endpoints."""
+    if user_id is not None:
+        limiter.enforce(
+            key=f"analytics:user:{user_id}",
+            limit=int(os.getenv("RATE_LIMIT_ANALYTICS_USER", "120")),
+            window_seconds=60,
+            detail="Analytics query rate limit exceeded. Please wait a moment.",
+        )
+    else:
+        client_ip = get_client_ip(request)
+        limiter.enforce(
+            key=f"analytics:guest:ip:{client_ip}",
+            limit=int(os.getenv("RATE_LIMIT_ANALYTICS_GUEST", "30")),
+            window_seconds=60,
+            detail="Analytics query rate limit exceeded. Please sign in or wait a moment.",
+        )
+

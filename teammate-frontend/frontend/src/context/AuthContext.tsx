@@ -186,7 +186,7 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
     })
     const data = await res.json().catch(() => ({}))
     if (!res.ok) {
-      throw new Error(data.detail || 'Google authentication failed.')
+      throw new Error(extractErrorMessage(data, res, 'Google authentication failed.'))
     }
     persistSession(data.token, data.user)
   }
@@ -199,7 +199,7 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
     })
     const data = await res.json().catch(() => ({}))
     if (!res.ok) {
-      throw new Error(data.detail || 'GitHub authentication failed.')
+      throw new Error(extractErrorMessage(data, res, 'GitHub authentication failed.'))
     }
     persistSession(data.token, data.user)
   }
@@ -212,7 +212,7 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
     })
     const data = await res.json().catch(() => ({}))
     if (!res.ok) {
-      throw new Error(data.detail || 'Google ID verification failed.')
+      throw new Error(extractErrorMessage(data, res, 'Google ID verification failed.'))
     }
     persistSession(data.token, data.user)
   }

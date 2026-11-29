@@ -1,58 +1,23 @@
-import { useState, useRef, useEffect, useCallback } from 'react'
+import { useEffect, useRef } from 'react'
 import { motion, AnimatePresence } from 'framer-motion'
+import {
+  Send, Bot, User, Sparkles, Activity,
+  Cpu, Droplets, Leaf, BarChart3, Zap,
+  RotateCcw, Copy, ThumbsUp, ChevronRight,
+  Plus, MessageSquare, Trash2, Paperclip, AlertCircle
+} from 'lucide-react'
 import ReactMarkdown from 'react-markdown'
 import rehypeSanitize from 'rehype-sanitize'
-import {
-  Send, Bot, User, Sparkles, Droplets,
-  RotateCcw, Copy, ThumbsUp, Plus, MessageSquare,
-  ChevronRight, Paperclip, Cpu, Leaf, Zap, BarChart3, Activity,
-  Trash2
-} from 'lucide-react'
-import { useAuth } from '../context/AuthContext'
-import { apiUrl } from '../config/api'
+import { useChat } from '../context/ChatContext'
 import DashboardBackground from '../components/DashboardBackground/DashboardBackground'
 import styles from './AIChatbot.module.css'
-
-interface Message {
-  id: string
-  role: 'user' | 'assistant'
-  content: string
-  timestamp: Date
-  typing?: boolean
-  routing?: {
-    tier: string
-    model_name: string
-    model_id?: string
-    reason: string
-    estimated_tokens?: number
-  }
-  footprint?: {
-    water_l: number
-    carbon_g: number
-    energy_kwh: number
-    direct_water_l?: number
-    indirect_water_l?: number
-  }
-}
 
 const suggestions = [
   { text: 'Water & energy trade-offs', query: 'How much water does a ChatGPT query use?', icon: Activity },
   { text: 'GPU power optimization', query: 'Compare GPU vs CPU energy for inference', icon: Cpu },
-  { text: 'Carbon footprint of models', query: 'Estimate carbon for training a 7B model', icon: CloudIcon },
+  { text: 'Carbon footprint of models', query: 'Estimate carbon for training a 7B model', icon: Leaf },
   { text: 'General AI/ML for sustainability', query: 'What is PUE and how does it affect water?', icon: Sparkles },
 ]
-
-function CloudIcon({ size = 14 }: { size?: number }) {
-  return <Leaf size={size} />
-}
-
-interface ChatThread {
-  id: string
-  title: string
-  created_at: string
-  updated_at: string
-  message_count?: number
-}
 
 function formatTimeAgo(dateString: string): string {
   try {
@@ -60,285 +25,80 @@ function formatTimeAgo(dateString: string): string {
     const now = new Date()
     const diffSec = Math.floor((now.getTime() - date.getTime()) / 1000)
     if (diffSec < 60) return 'just now'
-    const diffMin = Math.floor(diffSec / 60)
-    if (diffMin < 60) return `${diffMin}m ago`
-    const diffHours = Math.floor(diffMin / 60)
-    if (diffHours < 24) return `${diffHours}h ago`
-    const diffDays = Math.floor(diffHours / 24)
-    if (diffDays < 7) return `${diffDays}d ago`
-    return date.toLocaleDateString(undefined, { month: 'short', day: 'numeric' })
+    if (diffSec < 3600) return `${Math.floor(diffSec / 60)}m ago`
+    if (diffSec < 86400) return `${Math.floor(diffSec / 3600)}h ago`
+    return `${Math.floor(diffSec / 86400)}d ago`
   } catch {
     return ''
   }
 }
 
-/* Concise fallback local responses */
-const responses: Record<string, string> = {
-  'default': `Each AI query uses energy for compute and water for both data-centre cooling (**WUE**) and power generation (**PUE**). Use the **Prediction Engine** to estimate exact water, energy, and carbon values for your hardware and region.`,
-  'water': `A single AI query consumes roughly **10–50 mL of water** (~500 mL per 20–50 queries): ~40% direct cooling and ~60% indirect electricity generation. Actual impact depends on region PUE/WUE and model size.`,
-  'gpu': `**GPU (A100) vs CPU (Xeon) for Inference:**
-- **Energy / 1K tokens:** ~0.56 Wh (GPU) vs ~2.78 Wh (CPU)
-- **Water / 1K tokens:** ~0.45 mL (GPU) vs ~2.22 mL (CPU)
-GPUs are ~**5× more energy- and water-efficient** due to parallel throughput.`,
-  'pue': `**PUE (Power Usage Effectiveness)** = Total Facility Energy / IT Energy (typically **1.1–1.5**). Raising PUE from **1.1** to **1.5** increases indirect cooling water by **36%** per kWh of compute.`,
-  'carbon': `Training a **7B model** (~100K A100 GPU-hours) uses ~30,000 kWh and emits **~12,600 kg CO₂** on a US-average grid (or **~1,500 kg CO₂** on a clean Nordic/hydro grid), with ~24,000 L total water.`,
-}
-
-function getResponse(input: string): string {
-  const lower = input.toLowerCase()
-  if (lower.includes('water') && lower.includes('query')) return responses['water']
-  if (lower.includes('gpu') || lower.includes('cpu')) return responses['gpu']
-  if (lower.includes('pue')) return responses['pue']
-  if (lower.includes('carbon') || lower.includes('training') || lower.includes('7b')) return responses['carbon']
-  return responses['default']
-}
-
-const INITIAL_TIMESTAMP = new Date()
-
-const createWelcomeMessage = (): Message => ({
-  id: '0',
-  role: 'assistant',
-  content: `Welcome to **AquaCompute AI Assistant**.`,
-  timestamp: INITIAL_TIMESTAMP,
-})
-
-interface AgentAssignment {
-  tier: string
-  agentName: string
-  modelName: string
-  reason: string
-  stage: number // 0 = analyzing, 1 = assigned, 2 = synthesizing
-}
-
-function predictAgentPreview(text: string): Omit<AgentAssignment, 'stage'> {
-  const lower = text.toLowerCase()
-  const hardKeywords = ['code', 'debug', 'prove', 'proof', 'analyze', 'analyse', 'compare', 'step by step', 'legal', 'math', 'optimize', 'algorithm', 'derive']
-  const hits = hardKeywords.filter(k => new RegExp(`\\b${k}\\b`, 'i').test(lower))
-  let score = Math.min(hits.length * 2, 4)
-  if (text.length > 600) score += 2
-  if (text.includes('```') || /[\{\}]/.test(text)) score += 2
-
-  if (score <= 2) {
-    return { tier: 'small', agentName: 'ECO-LITE AGENT', modelName: 'GPT OSS 20B', reason: hits[0] ? `keyword: ${hits[0]}` : 'short prompt, low-footprint tier' }
-  }
-  if (score <= 5) {
-    return { tier: 'medium', agentName: 'BALANCED ARCHITECT', modelName: 'Qwen 3.8 27B', reason: hits.length ? `keywords: ${hits.join(', ')}` : 'moderate reasoning complexity' }
-  }
-  return { tier: 'large', agentName: 'DEEP COMPUTE ENGINE', modelName: 'GPT OSS 120B', reason: 'high complexity / multi-step reasoning' }
-}
-
-const TIER_AGENT_LABELS: Record<string, string> = {
-  small: 'ECO-LITE AGENT',
-  medium: 'BALANCED ARCHITECT',
-  large: 'DEEP COMPUTE ENGINE',
-}
-
 export default function AIChatbot() {
-  const { token } = useAuth()
-  const [messages, setMessages] = useState<Message[]>([createWelcomeMessage()])
-  const [input, setInput] = useState('')
-  const [isTyping, setIsTyping] = useState(false)
-  const [agentAssignment, setAgentAssignment] = useState<AgentAssignment | null>(null)
-  const [sessionWater, setSessionWater] = useState(1.15)
-  const [selectedModel, setSelectedModel] = useState('Aqua-1')
-  const [threads, setThreads] = useState<ChatThread[]>([])
-  const [activeThreadId, setActiveThreadId] = useState<string | null>(null)
-  const [loadingThread, setLoadingThread] = useState(false)
+  const {
+    messages,
+    activeThreadId,
+    threads,
+    inputDraft,
+    selectedModel,
+    agentAssignment,
+    sessionWater,
+    isTyping,
+    loadingThread,
+    threadError,
+    setInputDraft,
+    setSelectedModel,
+    selectThread,
+    newChat,
+    deleteThread,
+    sendMessage,
+  } = useChat()
+
   const chatEndRef = useRef<HTMLDivElement>(null)
   const inputRef = useRef<HTMLTextAreaElement>(null)
 
-  const fetchThreads = useCallback(async () => {
-    try {
-      const res = await fetch(apiUrl('/api/chat/threads'), {
-        headers: token ? { Authorization: `Bearer ${token}` } : {},
-      })
-      if (res.ok) {
-        const data = await res.json()
-        setThreads(data.threads || [])
-      }
-    } catch {
-      // offline / starting
-    }
-  }, [token])
-
-  useEffect(() => {
-    fetchThreads()
-  }, [fetchThreads])
-
+  // Scroll smoothly when messages are updated or thread changes
   useEffect(() => {
     chatEndRef.current?.scrollIntoView({ behavior: 'smooth' })
-  }, [messages])
+  }, [messages, isTyping, loadingThread])
 
-  const handleNewChat = () => {
-    setActiveThreadId(null)
-    setMessages([createWelcomeMessage()])
-    setInput('')
-    inputRef.current?.focus()
-  }
-
-  const handleSelectThread = async (threadId: string) => {
-    if (threadId === activeThreadId || isTyping) return
-    setActiveThreadId(threadId)
-    setLoadingThread(true)
-    try {
-      const res = await fetch(apiUrl(`/api/chat/threads/${threadId}`))
-      if (res.ok) {
-        const data = await res.json()
-        if (data.messages && data.messages.length > 0) {
-          const loadedMsgs: Message[] = data.messages.map((m: any) => ({
-            id: m.id.toString(),
-            role: m.role,
-            content: m.content,
-            timestamp: new Date(m.created_at),
-            routing: m.routing,
-            footprint: m.footprint,
-          }))
-          setMessages(loadedMsgs)
-          return
-        }
-      }
-      setMessages([createWelcomeMessage()])
-    } catch (err) {
-      console.error('Failed to load thread messages', err)
-    } finally {
-      setLoadingThread(false)
-    }
-  }
-
-  const handleDeleteThread = async (e: React.MouseEvent, threadId: string) => {
-    e.stopPropagation()
-    try {
-      await fetch(apiUrl(`/api/chat/threads/${threadId}`), { method: 'DELETE' })
-      setThreads(prev => prev.filter(t => t.id !== threadId))
-      if (activeThreadId === threadId) {
-        handleNewChat()
-      }
-    } catch (err) {
-      console.error('Failed to delete thread', err)
-    }
-  }
-
+  // Ctrl + N shortcut for starting a new chat
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => {
       if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === 'n') {
         e.preventDefault()
-        handleNewChat()
+        newChat()
+        inputRef.current?.focus()
       }
     }
     window.addEventListener('keydown', onKey)
     return () => window.removeEventListener('keydown', onKey)
-  }, [])
-
-  const sendQuery = async (queryText: string) => {
-    if (!queryText.trim() || isTyping) return
-    const text = queryText.trim()
-    const userMsg: Message = {
-      id: Date.now().toString(),
-      role: 'user',
-      content: text,
-      timestamp: new Date(),
-    }
-    setMessages(prev => [...prev, userMsg])
-    setInput('')
-    setIsTyping(true)
-
-    const preview = predictAgentPreview(text)
-    setAgentAssignment({ ...preview, stage: 0 })
-
-    const t1 = setTimeout(() => {
-      setAgentAssignment(prev => (prev ? { ...prev, stage: 1 } : null))
-    }, 650)
-    const t2 = setTimeout(() => {
-      setAgentAssignment(prev => (prev ? { ...prev, stage: 2 } : null))
-    }, 1350)
-
-    const minDelay = new Promise<void>(resolve => setTimeout(resolve, 2000))
-
-    try {
-      const fetchPromise = fetch(apiUrl('/chat'), {
-        method: 'POST',
-        headers: {
-          'Content-Type': 'application/json',
-          ...(token ? { Authorization: `Bearer ${token}` } : {}),
-        },
-        body: JSON.stringify({
-          prompt: text,
-          region: 'IN',
-          conversation_id: activeThreadId,
-        }),
-      }).then(async res => {
-        if (!res.ok) throw new Error(`HTTP ${res.status}`)
-        return res.json()
-      })
-
-      // Update visual assignment with exact backend routing as soon as it arrives, while holding the 2s visual
-      fetchPromise
-        .then(data => {
-          if (data?.routing) {
-            setAgentAssignment(prev =>
-              prev
-                ? {
-                    ...prev,
-                    tier: data.routing.tier,
-                    agentName: TIER_AGENT_LABELS[data.routing.tier] || prev.agentName,
-                    modelName: data.routing.model_name || prev.modelName,
-                    reason: data.routing.reason || prev.reason,
-                  }
-                : null
-            )
-          }
-        })
-        .catch(() => {})
-
-      const [data] = await Promise.all([fetchPromise, minDelay])
-
-      if (data?.conversation_id) {
-        setActiveThreadId(data.conversation_id)
-        fetchThreads()
-      }
-
-      const botMsg: Message = {
-        id: (Date.now() + 1).toString(),
-        role: 'assistant',
-        content: data.reply,
-        timestamp: new Date(),
-        routing: data.routing,
-        footprint: data.footprint,
-      }
-      setMessages(prev => [...prev, botMsg])
-      if (data.footprint?.water_l) {
-        setSessionWater(prev => Math.round((prev + data.footprint.water_l) * 100) / 100)
-      }
-    } catch {
-      await minDelay
-      const fallback = getResponse(text)
-      setMessages(prev => [...prev, {
-        id: (Date.now() + 1).toString(),
-        role: 'assistant',
-        content: fallback,
-        timestamp: new Date(),
-      }])
-    } finally {
-      clearTimeout(t1)
-      clearTimeout(t2)
-      setAgentAssignment(null)
-      setIsTyping(false)
-    }
-  }
+  }, [newChat])
 
   const handleSend = () => {
-    sendQuery(input)
+    if (!inputDraft.trim() || isTyping) return
+    sendMessage(inputDraft)
+    inputRef.current?.focus()
   }
 
-  const handleKeyDown = (e: React.KeyboardEvent) => {
+  const handleKeyDown = (e: React.KeyboardEvent<HTMLTextAreaElement>) => {
     if (e.key === 'Enter' && !e.shiftKey) {
       e.preventDefault()
       handleSend()
     }
   }
 
+  const handleSelectThread = async (threadId: string) => {
+    if (isTyping) return
+    await selectThread(threadId)
+    inputRef.current?.focus()
+  }
 
-  const showWelcomeCard = messages.length === 1
+  const handleDeleteThread = async (e: React.MouseEvent, threadId: string) => {
+    e.stopPropagation()
+    await deleteThread(threadId)
+  }
+
+  const showWelcomeCard = messages.length === 1 && messages[0].id === '0'
 
   return (
     <div className={styles.page}>
@@ -352,7 +112,14 @@ export default function AIChatbot() {
             <span>AQUACOMPUTE AI</span>
           </div>
 
-          <button type="button" className={styles.newChatBtn} onClick={handleNewChat}>
+          <button
+            type="button"
+            className={styles.newChatBtn}
+            onClick={() => {
+              newChat()
+              inputRef.current?.focus()
+            }}
+          >
             <span className={styles.newChatLeft}>
               <Plus size={14} /> NEW CHAT
             </span>
@@ -362,8 +129,9 @@ export default function AIChatbot() {
           <div className={styles.sidebarSectionLabel}>RECENT CONVERSATIONS</div>
           <div className={styles.recentList}>
             {loadingThread && (
-              <div style={{ padding: '6px 10px', fontSize: '11px', color: '#00E5CC' }}>
-                Loading conversation...
+              <div className={styles.loadingThreadNotice} style={{ margin: '4px 0', padding: '6px 10px', fontSize: '11px' }}>
+                <RotateCcw size={12} className={styles.spinning} />
+                <span>Opening conversation...</span>
               </div>
             )}
             {threads.length === 0 && !loadingThread ? (
@@ -378,6 +146,7 @@ export default function AIChatbot() {
                     className={`${styles.recentItem} ${activeThreadId === t.id ? styles.recentItemActive : ''}`}
                     onClick={() => handleSelectThread(t.id)}
                     title={t.title}
+                    disabled={loadingThread}
                   >
                     <MessageSquare size={13} className={styles.recentIcon} />
                     <span className={styles.recentTitle}>{t.title}</span>
@@ -401,7 +170,12 @@ export default function AIChatbot() {
             {suggestions.map((s, i) => {
               const Icon = s.icon
               return (
-                <button key={i} className={styles.suggestionBtn} onClick={() => sendQuery(s.query)}>
+                <button
+                  key={i}
+                  className={styles.suggestionBtn}
+                  onClick={() => sendMessage(s.query)}
+                  disabled={isTyping}
+                >
                   <span className={styles.suggestionLeft}>
                     <Icon size={14} color="#00E5CC" />
                     <span>{s.text}</span>
@@ -457,6 +231,23 @@ export default function AIChatbot() {
         {/* Chat Area */}
         <main className={styles.chatMain}>
           <div className={styles.messages}>
+            {threadError && (
+              <div className={styles.threadErrorBanner} role="alert">
+                <div style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
+                  <AlertCircle size={15} color="#EF4444" />
+                  <span>{threadError}</span>
+                </div>
+                {activeThreadId && (
+                  <button
+                    onClick={() => selectThread(activeThreadId)}
+                    style={{ background: 'none', border: 'none', color: '#00E5CC', cursor: 'pointer', fontSize: '11px', textDecoration: 'underline' }}
+                  >
+                    Retry
+                  </button>
+                )}
+              </div>
+            )}
+
             {showWelcomeCard ? (
               <motion.div
                 className={styles.welcomeWrap}
@@ -537,7 +328,7 @@ export default function AIChatbot() {
                         <div className={styles.msgActions}>
                           <button title="Copy" onClick={() => navigator.clipboard.writeText(msg.content)}><Copy size={13} /></button>
                           <button title="Helpful"><ThumbsUp size={13} /></button>
-                          <button title="Regenerate" onClick={() => handleSend()}><RotateCcw size={13} /></button>
+                          <button title="Regenerate" onClick={() => sendMessage(msg.content)}><RotateCcw size={13} /></button>
                         </div>
                       )}
                     </div>
@@ -598,11 +389,12 @@ export default function AIChatbot() {
               <textarea
                 ref={inputRef}
                 className={styles.textInput}
-                value={input}
-                onChange={e => setInput(e.target.value)}
+                value={inputDraft}
+                onChange={e => setInputDraft(e.target.value)}
                 onKeyDown={handleKeyDown}
                 placeholder="Ask AquaCompute anything..."
                 rows={1}
+                disabled={isTyping}
               />
               <select
                 className={styles.modelSelect}
@@ -616,7 +408,7 @@ export default function AIChatbot() {
               <button
                 className={styles.sendBtn}
                 onClick={handleSend}
-                disabled={!input.trim() || isTyping}
+                disabled={!inputDraft.trim() || isTyping}
                 aria-label="Send"
               >
                 <Send size={16} />

@@ -324,6 +324,68 @@
   padding: 24px;
 }
 
+.historyHeaderRow {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  margin-bottom: 20px;
+  padding-bottom: 12px;
+  border-bottom: 1px solid rgba(255, 255, 255, 0.08);
+}
+
+.historyHeaderLeft {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+}
+
+.historyBadge {
+  padding: 3px 8px;
+  background: rgba(0, 229, 204, 0.1);
+  border: 1px solid rgba(0, 229, 204, 0.25);
+  border-radius: 12px;
+  font-family: 'JetBrains Mono', monospace;
+  font-size: 11px;
+  color: #00E5CC;
+  font-weight: 600;
+}
+
+.refreshBtn {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 6px 14px;
+  background: rgba(255, 255, 255, 0.05);
+  border: 1px solid rgba(255, 255, 255, 0.12);
+  border-radius: 4px;
+  color: rgba(255, 255, 255, 0.7);
+  font-family: 'Barlow', sans-serif;
+  font-size: 12px;
+  font-weight: 600;
+  cursor: pointer;
+  transition: all 0.2s;
+}
+
+.refreshBtn:hover {
+  background: rgba(0, 229, 204, 0.1);
+  border-color: rgba(0, 229, 204, 0.3);
+  color: #00E5CC;
+}
+
+.restoredToast {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 10px 16px;
+  margin-bottom: 16px;
+  background: rgba(0, 229, 204, 0.08);
+  border: 1px solid rgba(0, 229, 204, 0.3);
+  border-radius: 4px;
+  font-family: 'Barlow', sans-serif;
+  font-size: 13px;
+  color: #00E5CC;
+}
+
 .historyEmpty {
   display: flex;
   flex-direction: column;
@@ -332,6 +394,32 @@
   color: rgba(255, 255, 255, 0.55);
   font-family: 'Barlow', sans-serif;
   font-size: 13px;
+  padding: 24px 0;
+}
+
+.historyLoading {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 12px;
+  padding: 40px 0;
+  color: rgba(255, 255, 255, 0.6);
+  font-family: 'Barlow', sans-serif;
+  font-size: 14px;
+}
+
+.historyError {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 12px 16px;
+  background: rgba(239, 68, 68, 0.1);
+  border: 1px solid rgba(239, 68, 68, 0.25);
+  border-radius: 4px;
+  color: #EF4444;
+  font-family: 'Barlow', sans-serif;
+  font-size: 13px;
+  margin-bottom: 16px;
 }
 
 .historyList {
@@ -348,6 +436,14 @@
   background: rgba(5, 11, 20, 0.72);
   border: 1px solid rgba(255, 255, 255, 0.07);
   border-radius: 4px;
+  cursor: pointer;
+  transition: all 0.2s;
+}
+
+.historyRow:hover {
+  background: rgba(0, 229, 204, 0.04);
+  border-color: rgba(0, 229, 204, 0.35);
+  transform: translateY(-1px);
 }
 
 .historyTitle {
@@ -366,12 +462,69 @@
   margin-top: 3px;
 }
 
+.historyRight {
+  display: flex;
+  align-items: center;
+  gap: 16px;
+}
+
 .historyVals {
   display: flex;
   gap: 16px;
   font-family: 'JetBrains Mono', monospace;
   font-size: 12px;
   font-weight: 700;
+}
+
+.historyActions {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.historyRestoreBtn {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  padding: 5px 10px;
+  background: rgba(0, 229, 204, 0.1);
+  border: 1px solid rgba(0, 229, 204, 0.25);
+  border-radius: 3px;
+  color: #00E5CC;
+  font-family: 'Barlow', sans-serif;
+  font-size: 11px;
+  font-weight: 600;
+  cursor: pointer;
+  transition: all 0.15s;
+}
+
+.historyRestoreBtn:hover {
+  background: #00E5CC;
+  color: #000;
+}
+
+.historyDeleteBtn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 28px;
+  height: 28px;
+  background: transparent;
+  border: 1px solid rgba(255, 255, 255, 0.1);
+  border-radius: 3px;
+  color: rgba(255, 255, 255, 0.4);
+  cursor: pointer;
+  transition: all 0.15s;
+}
+
+.historyDeleteBtn:hover {
+  border-color: rgba(239, 68, 68, 0.4);
+  background: rgba(239, 68, 68, 0.1);
+  color: #EF4444;
+}
+
+.spinning {
+  animation: spin 0.8s linear infinite;
 }
 
 .resultBadge {

@@ -1,4 +1,5 @@
 import os
+import time
 from contextlib import asynccontextmanager
 from pathlib import Path
 from dotenv import load_dotenv
@@ -9,6 +10,8 @@ from fastapi.staticfiles import StaticFiles
 import httpx
 from pydantic import BaseModel
 
+BACKEND_DIR = Path(__file__).resolve().parent
+load_dotenv(BACKEND_DIR / ".env")
 load_dotenv()
 
 import db
@@ -101,6 +104,17 @@ def _extract_bearer(authorization: str | None) -> str:
     return authorization.split(" ", 1)[1].strip()
 
 
+def _require_authenticated_user(authorization: str | None = Header(default=None)) -> dict:
+    """Ensure caller has an active authenticated session and return user dict."""
+    token = _extract_bearer(authorization)
+    if not token:
+        raise HTTPException(status_code=401, detail="Authentication required.")
+    user = db.get_user_by_token(token)
+    if not user:
+        raise HTTPException(status_code=401, detail="Session expired or invalid. Please sign in again.")
+    return user
+
+
 def _require_admin(authorization: str | None = Header(default=None)) -> dict:
     """Ensure the caller has an active authenticated session with role == 'admin'."""
     token = _extract_bearer(authorization)
@@ -112,6 +126,13 @@ def _require_admin(authorization: str | None = Header(default=None)) -> dict:
     if user.get("role") != "admin":
         raise HTTPException(status_code=403, detail="Administrator privileges required.")
     return user
+
+
+class BudgetUpdateRequest(BaseModel):
+    water_budget_l: float
+    carbon_budget_kg: float
+    token_quota: int
+
 
 
 @app.post("/api/auth/register")
@@ -243,6 +264,32 @@ def auth_oauth_google(req: GoogleOAuthRequest, request: Request) -> dict:
                 if res.status_code != 200:
                     raise HTTPException(status_code=400, detail="Invalid Google credential token.")
                 info = res.json()
+
+                # Claims verification
+                # 1. Issuer check (must be accounts.google.com)
+                iss = info.get("iss")
+                if iss not in ("accounts.google.com", "https://accounts.google.com"):
+                    raise HTTPException(status_code=400, detail="Invalid Google token issuer.")
+
+                # 2. Audience check (must match configured GOOGLE_CLIENT_ID if configured)
+                configured_client_id = os.getenv("GOOGLE_CLIENT_ID", "").strip()
+                aud = info.get("aud")
+                if configured_client_id and aud != configured_client_id:
+                    raise HTTPException(status_code=400, detail="Google token audience mismatch.")
+
+                # 3. Expiration check
+                try:
+                    exp = int(info.get("exp", 0))
+                    if exp <= time.time():
+                        raise HTTPException(status_code=400, detail="Google token has expired.")
+                except (ValueError, TypeError):
+                    raise HTTPException(status_code=400, detail="Google token expiry invalid.")
+
+                # 4. Verified email check
+                email_verified = info.get("email_verified")
+                if email_verified not in (True, "true", "True", 1):
+                    raise HTTPException(status_code=400, detail="Google account email is not verified.")
+
                 email = info.get("email")
                 name = info.get("name") or name
                 avatar_url = info.get("picture") or avatar_url
@@ -255,8 +302,11 @@ def auth_oauth_google(req: GoogleOAuthRequest, request: Request) -> dict:
     elif req.code:
         client_id = os.getenv("GOOGLE_CLIENT_ID", "").strip()
         client_secret = os.getenv("GOOGLE_CLIENT_SECRET", "").strip()
-        if not client_id:
-            raise HTTPException(status_code=400, detail="GOOGLE_CLIENT_ID not configured on server.")
+        if not client_id or not client_secret:
+            raise HTTPException(
+                status_code=400,
+                detail="Google OAuth is not configured on server (missing GOOGLE_CLIENT_ID or GOOGLE_CLIENT_SECRET).",
+            )
 
         redirect_uri = req.redirect_uri or "http://localhost:5173/login"
         try:
@@ -285,6 +335,9 @@ def auth_oauth_google(req: GoogleOAuthRequest, request: Request) -> dict:
                     raise HTTPException(status_code=400, detail="Failed to fetch Google user profile.")
                 userinfo = userinfo_res.json()
                 email = userinfo.get("email")
+                email_verified = userinfo.get("email_verified")
+                if email_verified not in (True, "true", "True", 1):
+                    raise HTTPException(status_code=400, detail="Google account email is not verified.")
                 name = userinfo.get("name") or name
                 avatar_url = userinfo.get("picture") or avatar_url
         except HTTPException:
@@ -518,6 +571,35 @@ def chat(
         }
     )
 
+    # Persist authentic user compute usage record if authenticated
+    if user_id is not None:
+        try:
+            db.record_compute_usage(
+                {
+                    "user_id": user_id,
+                    "computation_type": "chat",
+                    "provider": "groq",
+                    "model": model_info["name"],
+                    "input_tokens": in_tokens,
+                    "output_tokens": out_tokens,
+                    "total_tokens": in_tokens + out_tokens,
+                    "compute_duration": 0.0,
+                    "water_litres": fp["water_l"],
+                    "carbon_kg_co2e": round(fp["carbon_g"] / 1000.0, 6),
+                    "calculation_method": "engine.estimate.v1",
+                    "status": "completed",
+                    "metadata": {
+                        "tier": tier,
+                        "model_id": model_info["id"],
+                        "energy_kwh": fp["energy_kwh"],
+                        "region": req.region,
+                    },
+                }
+            )
+        except Exception:
+            pass
+
+
     return {
         "reply": answer["text"],
         "conversation_id": thread_id,
@@ -605,6 +687,8 @@ class PredictWorkloadRequest(BaseModel):
     location: str = "US-West (Oregon)"
     pue: float = 1.18
     wue: float = 0.8
+    prediction_id: str | None = None
+    idempotency_key: str | None = None
 
 
 @app.post("/api/predict")
@@ -652,7 +736,90 @@ def predict_workload_endpoint(
         }
     )
 
+    # Persist authentic user compute usage record if authenticated (tokens strictly 0 for non-LLM simulations)
+    if user_id is not None:
+        try:
+            db.record_compute_usage(
+                {
+                    "user_id": user_id,
+                    "computation_type": "prediction",
+                    "provider": "aquacompute_engine",
+                    "model": f"{req.gpuModel} ({req.modelCategory})",
+                    "input_tokens": 0,
+                    "output_tokens": 0,
+                    "total_tokens": 0,
+                    "compute_duration": float(result.get("durationSeconds", 0.0)),
+                    "water_litres": float(result.get("totalWater", 0.0)),
+                    "carbon_kg_co2e": float(result.get("carbonEmissions", 0.0)),
+                    "calculation_method": "engine.predict_workload.v1",
+                    "status": "completed",
+                    "metadata": {
+                        "workloadType": req.workloadType,
+                        "gpuModel": req.gpuModel,
+                        "gpuCount": req.gpuCount,
+                        "batchSize": req.batchSize,
+                        "location": req.location,
+                        "itEnergy": result.get("itEnergy"),
+                        "meanGpuPowerW": result.get("meanGpuPowerW"),
+                        "waterRisk": result.get("waterRisk"),
+                    },
+                }
+            )
+        except Exception:
+            pass
+
+        # Persist full prediction configuration and results to dedicated prediction history table
+        try:
+            pred_record = db.save_prediction_history(
+                user_id=user_id,
+                config=req.model_dump(exclude={"prediction_id", "idempotency_key"}),
+                result=result,
+                idempotency_key=req.idempotency_key,
+                prediction_id=req.prediction_id,
+            )
+            result["prediction_id"] = pred_record["id"]
+        except Exception:
+            pass
+
     return result
+
+
+@app.get("/api/predictions/history")
+def get_prediction_history_list(
+    limit: int = 50,
+    offset: int = 0,
+    authorization: str | None = Header(default=None),
+) -> dict:
+    """Return paginated prediction history for the authenticated user, newest first."""
+    user = _require_authenticated_user(authorization)
+    return db.list_prediction_history(user_id=user["id"], limit=limit, offset=offset)
+
+
+@app.get("/api/predictions/history/{prediction_id}")
+def get_prediction_history_detail(
+    prediction_id: str,
+    authorization: str | None = Header(default=None),
+) -> dict:
+    """Return complete saved prediction details with verified user ownership."""
+    user = _require_authenticated_user(authorization)
+    record = db.get_prediction_history(prediction_id, user_id=user["id"])
+    if not record:
+        raise HTTPException(status_code=404, detail="Prediction record not found.")
+    return {"prediction": record}
+
+
+@app.delete("/api/predictions/history/{prediction_id}")
+def delete_prediction_history_record(
+    prediction_id: str,
+    authorization: str | None = Header(default=None),
+) -> dict:
+    """Delete a specific prediction history record owned by the authenticated user."""
+    user = _require_authenticated_user(authorization)
+    deleted = db.delete_prediction_history(prediction_id, user_id=user["id"])
+    if not deleted:
+        raise HTTPException(status_code=404, detail="Prediction record not found.")
+    return {"status": "ok", "deleted": True, "id": prediction_id}
+
 
 
 @app.get("/history")
@@ -671,6 +838,84 @@ def history(authorization: str | None = Header(default=None)) -> dict:
         "runs": runs,
         "totals": totals,
     }
+
+
+# =====================================================================
+# DYNAMIC PROFILE ANALYTICS & FOOTPRINT ENDPOINTS
+# =====================================================================
+
+@app.get("/api/analytics/footprint")
+def get_analytics_footprint(
+    request: Request, authorization: str | None = Header(default=None)
+) -> dict:
+    """Return authentic environmental footprint metrics and monthly budgets for the authenticated user."""
+    user = _require_authenticated_user(authorization)
+    rate_limiter.enforce_analytics_rate_limit(request, user["id"])
+    return db.get_user_footprint_analytics(user["id"])
+
+
+@app.get("/api/analytics/usage/trends")
+def get_analytics_usage_trends(
+    request: Request,
+    days: int = 7,
+    authorization: str | None = Header(default=None),
+) -> dict:
+    """Return daily water and carbon consumption trends for the authenticated user."""
+    user = _require_authenticated_user(authorization)
+    rate_limiter.enforce_analytics_rate_limit(request, user["id"])
+    safe_days = max(1, min(90, days))
+    trends = db.get_user_usage_trends(user["id"], days=safe_days)
+    return {"trends": trends, "days": safe_days}
+
+
+@app.get("/api/analytics/tokens")
+def get_analytics_tokens(
+    request: Request,
+    months: int = 6,
+    authorization: str | None = Header(default=None),
+) -> dict:
+    """Return actual token usage and monthly quota breakdown for the authenticated user."""
+    user = _require_authenticated_user(authorization)
+    rate_limiter.enforce_analytics_rate_limit(request, user["id"])
+    safe_months = max(1, min(24, months))
+    return db.get_user_token_analytics(user["id"], months=safe_months)
+
+
+@app.get("/api/analytics/summary")
+def get_analytics_summary(
+    request: Request, authorization: str | None = Header(default=None)
+) -> dict:
+    """Return complete consolidated footprint, token, and usage analytics for profile dashboard."""
+    user = _require_authenticated_user(authorization)
+    rate_limiter.enforce_analytics_rate_limit(request, user["id"])
+    return db.get_user_analytics_summary(user["id"])
+
+
+@app.get("/api/analytics/budgets")
+def get_analytics_budgets(
+    request: Request, authorization: str | None = Header(default=None)
+) -> dict:
+    """Return current monthly budgets for the authenticated user."""
+    user = _require_authenticated_user(authorization)
+    rate_limiter.enforce_analytics_rate_limit(request, user["id"])
+    return db.get_user_budgets(user["id"])
+
+
+@app.put("/api/analytics/budgets")
+@app.post("/api/analytics/budgets")
+def update_analytics_budgets(
+    req: BudgetUpdateRequest,
+    request: Request,
+    authorization: str | None = Header(default=None),
+) -> dict:
+    """Update custom monthly water, carbon, and token budgets for the authenticated user."""
+    user = _require_authenticated_user(authorization)
+    rate_limiter.enforce_analytics_rate_limit(request, user["id"])
+    if req.water_budget_l <= 0 or req.carbon_budget_kg <= 0 or req.token_quota <= 0:
+        raise HTTPException(status_code=422, detail="Budgets must be strictly positive numbers.")
+    return db.set_user_budgets(
+        user["id"], req.water_budget_l, req.carbon_budget_kg, req.token_quota
+    )
 
 
 # Mount built React frontend dist and serve SPA fallback for client-side routing

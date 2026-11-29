@@ -745,3 +745,42 @@
   .sidebar { display: none; }
   .chatContainer { padding: 12px; }
 }
+
+.loadingThreadNotice {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  padding: 12px;
+  color: #00E5CC;
+  font-family: 'Barlow', sans-serif;
+  font-size: 0.85rem;
+  background: rgba(0, 229, 204, 0.06);
+  border: 1px solid rgba(0, 229, 204, 0.2);
+  border-radius: 6px;
+  margin: 10px 0;
+}
+
+.spinning {
+  animation: spin 1s linear infinite;
+}
+
+@keyframes spin {
+  from { transform: rotate(0deg); }
+  to { transform: rotate(360deg); }
+}
+
+.threadErrorBanner {
+  background: rgba(239, 68, 68, 0.12);
+  border: 1px solid rgba(239, 68, 68, 0.35);
+  border-radius: 6px;
+  padding: 10px 14px;
+  color: #FCA5A5;
+  font-family: 'Barlow', sans-serif;
+  font-size: 0.82rem;
+  margin: 10px 0;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+}
+

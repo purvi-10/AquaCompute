@@ -64,14 +64,61 @@ export default function LoginPage() {
     const errorDesc = searchParams.get('error_description')
 
     if (errorParam) {
-      setError(errorDesc || `Authentication failed: ${errorParam}`)
+      const friendlyMsg =
+        errorParam === 'access_denied'
+          ? 'Google sign-in was cancelled.'
+          : (errorDesc || `Authentication failed: ${errorParam}`)
+      setError(friendlyMsg)
+      try {
+        sessionStorage.removeItem('oauth_state_google')
+        sessionStorage.removeItem('oauth_state_github')
+      } catch {
+        // Ignore storage exceptions
+      }
       window.history.replaceState({}, '', '/login')
       return
     }
 
     if (code) {
-      const isGitHub = state === 'github' || (!state && !searchParams.get('scope')?.includes('google'))
+      let storedGoogleState: string | null = null
+      let storedGitHubState: string | null = null
+      try {
+        storedGoogleState = sessionStorage.getItem('oauth_state_google')
+        storedGitHubState = sessionStorage.getItem('oauth_state_github')
+      } catch {
+        // Ignore storage exceptions
+      }
+
+      const isGitHub = state === 'github' || state?.startsWith('github_') || (!state && !searchParams.get('scope')?.includes('google'))
       const providerName = isGitHub ? 'GitHub' : 'Google'
+
+      // Anti-CSRF verification
+      if (!isGitHub && state && storedGoogleState) {
+        if (state !== storedGoogleState && state !== 'google') {
+          setError('Invalid Google OAuth state. Possible CSRF detected.')
+          try {
+            sessionStorage.removeItem('oauth_state_google')
+          } catch {}
+          window.history.replaceState({}, '', '/login')
+          return
+        }
+      }
+      if (isGitHub && state && storedGitHubState) {
+        if (state !== storedGitHubState && state !== 'github') {
+          setError('Invalid GitHub OAuth state. Possible CSRF detected.')
+          try {
+            sessionStorage.removeItem('oauth_state_github')
+          } catch {}
+          window.history.replaceState({}, '', '/login')
+          return
+        }
+      }
+
+      try {
+        sessionStorage.removeItem('oauth_state_google')
+        sessionStorage.removeItem('oauth_state_github')
+      } catch {}
+
       setOauthExchanging(providerName)
 
       const exchange = async () => {
@@ -129,20 +176,32 @@ export default function LoginPage() {
     if (isConfigured) {
       // Live Google/GitHub OAuth App Redirect
       if (isGoogle && oauthConfig?.google?.client_id) {
+        const stateNonce = 'google_' + (typeof window !== 'undefined' && window.crypto && window.crypto.randomUUID ? window.crypto.randomUUID() : Math.random().toString(36).substring(2))
+        try {
+          sessionStorage.setItem('oauth_state_google', stateNonce)
+        } catch {
+          // Ignore storage exceptions
+        }
         const authUrl = `https://accounts.google.com/o/oauth2/v2/auth?client_id=${encodeURIComponent(
           oauthConfig.google.client_id
         )}&redirect_uri=${encodeURIComponent(
           redirectUri
         )}&response_type=code&scope=${encodeURIComponent(
           'openid email profile'
-        )}&access_type=offline&prompt=select_account&state=google`
+        )}&access_type=offline&prompt=select_account&state=${encodeURIComponent(stateNonce)}`
         window.location.href = authUrl
       } else if (!isGoogle && oauthConfig?.github?.client_id) {
+        const stateNonce = 'github_' + (typeof window !== 'undefined' && window.crypto && window.crypto.randomUUID ? window.crypto.randomUUID() : Math.random().toString(36).substring(2))
+        try {
+          sessionStorage.setItem('oauth_state_github', stateNonce)
+        } catch {
+          // Ignore storage exceptions
+        }
         const authUrl = `https://github.com/login/oauth/authorize?client_id=${encodeURIComponent(
           oauthConfig.github.client_id
         )}&redirect_uri=${encodeURIComponent(
           redirectUri
-        )}&scope=${encodeURIComponent('read:user user:email')}&state=github`
+        )}&scope=${encodeURIComponent('read:user user:email')}&state=${encodeURIComponent(stateNonce)}`
         window.location.href = authUrl
       }
     } else {

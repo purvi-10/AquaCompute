@@ -1,12 +1,13 @@
-import { useState, useMemo } from 'react'
+import { useState, useMemo, useEffect, useCallback } from 'react'
 import { motion, AnimatePresence } from 'framer-motion'
 import {
   Cpu, Droplets, Cloud, Zap, Globe, ArrowRight, AlertTriangle,
   ChevronDown, RotateCcw, Download, Layers, Info, CheckCircle2,
-  Sparkles, TrendingDown, Check, Play, History
+  Sparkles, TrendingDown, Check, Play, History, Trash2, RefreshCw
 } from 'lucide-react'
 import DashboardBackground from '../components/DashboardBackground/DashboardBackground'
 import { apiUrl } from '../config/api'
+import { useAuth } from '../context/AuthContext'
 import {
   BarChart, Bar, XAxis, YAxis, CartesianGrid, Tooltip,
   ResponsiveContainer, Cell, RadarChart, Radar, PolarGrid,
@@ -46,6 +47,35 @@ interface PredictionResult {
     trained_on: string
     validation: string
   }
+}
+
+interface SavedPredictionItem {
+  id: string
+  user_id?: number
+  created_at: string
+  workload_type: string
+  model_category: string
+  gpu_model: string
+  gpu_count: number
+  batch_size: number
+  tokens: number
+  location: string
+  pue: number
+  wue: number
+  it_energy: number
+  facility_energy: number
+  direct_water: number
+  indirect_water: number
+  total_water: number
+  carbon_emissions: number
+  water_risk: string
+  confidence: number
+  mean_gpu_power_w?: number
+  duration_seconds?: number
+  scarcity_footprint?: number
+  empirical_error_w?: number
+  config: WorkloadConfig
+  result: PredictionResult
 }
 
 /* ── Constants ── */
@@ -281,6 +311,7 @@ function NumberField({ value, onChange, label, min, max, step = 1, unit, minLabe
 
 /* ── Main Component ── */
 export default function PredictionEngine() {
+  const { token } = useAuth()
   const [config, setConfig] = useState<WorkloadConfig>({
     workloadType: 'LLM Inference',
     modelCategory: 'GPT-4 class',
@@ -294,10 +325,89 @@ export default function PredictionEngine() {
   })
 
   const [result, setResult] = useState<PredictionResult | null>(null)
-  const [history, setHistory] = useState<Array<{ id: string; timestamp: string; config: WorkloadConfig; result: PredictionResult }>>([])
+  const [history, setHistory] = useState<SavedPredictionItem[]>([])
+  const [loadingHistory, setLoadingHistory] = useState(false)
+  const [historyError, setHistoryError] = useState<string | null>(null)
+  const [totalHistoryCount, setTotalHistoryCount] = useState(0)
+  const [deletingId, setDeletingId] = useState<string | null>(null)
+  const [restoredBanner, setRestoredBanner] = useState<string | null>(null)
   const [isRunning, setIsRunning] = useState(false)
   const [pipelineStage, setPipelineStage] = useState(0)
   const [activeTab, setActiveTab] = useState<'config' | 'results' | 'history'>('config')
+
+  const fetchHistory = useCallback(async () => {
+    if (!token) {
+      setHistory([])
+      setTotalHistoryCount(0)
+      return
+    }
+    setLoadingHistory(true)
+    setHistoryError(null)
+    try {
+      const res = await fetch(apiUrl('/api/predictions/history?limit=100'), {
+        headers: { Authorization: `Bearer ${token}` },
+      })
+      if (!res.ok) {
+        throw new Error(`Failed to load prediction history (HTTP ${res.status})`)
+      }
+      const data = await res.json()
+      setHistory(data.items || [])
+      setTotalHistoryCount(data.total || 0)
+    } catch (err) {
+      setHistoryError(err instanceof Error ? err.message : 'Could not load prediction history.')
+    } finally {
+      setLoadingHistory(false)
+    }
+  }, [token])
+
+  useEffect(() => {
+    if (token) {
+      fetchHistory()
+    } else {
+      setHistory([])
+      setTotalHistoryCount(0)
+    }
+  }, [token, fetchHistory])
+
+  const handleRestorePrediction = (item: SavedPredictionItem) => {
+    if (item.config) {
+      setConfig({ ...item.config })
+    }
+    if (item.result) {
+      setResult({ ...item.result })
+    }
+    setActiveTab('results')
+    setRestoredBanner(`Restored: ${item.workload_type} (${item.gpu_count}x ${item.gpu_model})`)
+    setTimeout(() => setRestoredBanner(null), 4000)
+  }
+
+  const handleDeletePrediction = async (e: React.MouseEvent, id: string) => {
+    e.stopPropagation()
+    if (!token) {
+      setHistory(prev => prev.filter(item => item.id !== id))
+      setTotalHistoryCount(prev => Math.max(0, prev - 1))
+      return
+    }
+    if (!window.confirm('Are you sure you want to delete this prediction from your permanent history?')) {
+      return
+    }
+    setDeletingId(id)
+    try {
+      const res = await fetch(apiUrl(`/api/predictions/history/${id}`), {
+        method: 'DELETE',
+        headers: { Authorization: `Bearer ${token}` },
+      })
+      if (!res.ok) {
+        throw new Error('Failed to delete prediction record.')
+      }
+      setHistory(prev => prev.filter(item => item.id !== id))
+      setTotalHistoryCount(prev => Math.max(0, prev - 1))
+    } catch (err) {
+      alert(err instanceof Error ? err.message : 'Could not delete record.')
+    } finally {
+      setDeletingId(null)
+    }
+  }
 
   const prelim = useMemo(() => runPrediction(config), [config])
   const selectedLoc = useMemo(() => locations.find(l => l.name === config.location) || locations[0], [config.location])
@@ -317,21 +427,55 @@ export default function PredictionEngine() {
     try {
       const res = await fetch(apiUrl('/api/predict'), {
         method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
+        headers: {
+          'Content-Type': 'application/json',
+          ...(token ? { Authorization: `Bearer ${token}` } : {}),
+        },
         body: JSON.stringify(config),
       })
       let r: PredictionResult
       if (res.ok) {
         r = await res.json()
+        window.dispatchEvent(new CustomEvent('aquacompute:usage_updated'))
+        if (token) {
+          fetchHistory()
+        }
       } else {
         r = runPrediction(config)
       }
       setTimeout(() => {
         setResult(r)
-        setHistory(prev => [
-          { id: Date.now().toString(), timestamp: new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' }), config: { ...config }, result: r },
-          ...prev,
-        ])
+        if (!token) {
+          const localItem: SavedPredictionItem = {
+            id: 'temp_' + Date.now().toString(),
+            created_at: new Date().toISOString(),
+            workload_type: config.workloadType,
+            model_category: config.modelCategory,
+            gpu_model: config.gpuModel,
+            gpu_count: config.gpuCount,
+            batch_size: config.batchSize,
+            tokens: config.tokens,
+            location: config.location,
+            pue: config.pue,
+            wue: config.wue,
+            it_energy: r.itEnergy,
+            facility_energy: r.facilityEnergy,
+            direct_water: r.directWater,
+            indirect_water: r.indirectWater,
+            total_water: r.totalWater,
+            carbon_emissions: r.carbonEmissions,
+            water_risk: r.waterRisk,
+            confidence: r.confidence,
+            mean_gpu_power_w: r.meanGpuPowerW,
+            duration_seconds: r.durationSeconds,
+            scarcity_footprint: r.scarcityFootprint,
+            empirical_error_w: r.empiricalErrorW,
+            config: { ...config },
+            result: r,
+          }
+          setHistory(prev => [localItem, ...prev])
+          setTotalHistoryCount(prev => prev + 1)
+        }
         setIsRunning(false)
         setActiveTab('results')
       }, 1400)
@@ -340,10 +484,6 @@ export default function PredictionEngine() {
       const r = runPrediction(config)
       setTimeout(() => {
         setResult(r)
-        setHistory(prev => [
-          { id: Date.now().toString(), timestamp: new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' }), config: { ...config }, result: r },
-          ...prev,
-        ])
         setIsRunning(false)
         setActiveTab('results')
       }, 1400)
@@ -825,31 +965,142 @@ export default function PredictionEngine() {
             transition={{ duration: 0.25 }}
             className={styles.historyCard}
           >
-            <h3 className={styles.cardTitle}>
-              <History size={16} color="#00E5CC" /> Past Prediction Runs
-            </h3>
-            {history.length === 0 ? (
+            <div className={styles.historyHeaderRow}>
+              <div className={styles.historyHeaderLeft}>
+                <h3 className={styles.cardTitle} style={{ margin: 0 }}>
+                  <History size={16} color="#00E5CC" /> Past Prediction Runs
+                </h3>
+                {totalHistoryCount > 0 && (
+                  <span className={styles.historyBadge}>{totalHistoryCount} saved</span>
+                )}
+              </div>
+              {token && (
+                <button
+                  className={styles.refreshBtn}
+                  onClick={fetchHistory}
+                  disabled={loadingHistory}
+                  title="Refresh saved predictions from database"
+                >
+                  <RefreshCw size={13} className={loadingHistory ? styles.spinning : ''} />
+                  <span>Refresh</span>
+                </button>
+              )}
+            </div>
+
+            {restoredBanner && (
+              <motion.div
+                className={styles.restoredToast}
+                initial={{ opacity: 0, y: -6 }}
+                animate={{ opacity: 1, y: 0 }}
+                exit={{ opacity: 0 }}
+              >
+                <CheckCircle2 size={16} />
+                <span>{restoredBanner}</span>
+              </motion.div>
+            )}
+
+            {!token && (
+              <div className={styles.disclaimer} style={{ marginBottom: 16 }}>
+                <Info size={14} />
+                <span>Sign in to permanently sync and access your full prediction history across devices and sessions.</span>
+              </div>
+            )}
+
+            {historyError && (
+              <div className={styles.historyError}>
+                <AlertTriangle size={16} />
+                <span>{historyError}</span>
+                <button className={styles.secondaryBtn} onClick={fetchHistory} style={{ marginLeft: 'auto', padding: '4px 12px' }}>
+                  Retry
+                </button>
+              </div>
+            )}
+
+            {loadingHistory && history.length === 0 ? (
+              <div className={styles.historyLoading}>
+                <div className={styles.spinner} />
+                <span>Loading saved predictions from database...</span>
+              </div>
+            ) : history.length === 0 ? (
               <div className={styles.historyEmpty}>
-                <p>No predictions recorded in this session yet. Configure a workload and run a prediction to compare runs here.</p>
+                <p>No saved predictions found. Configure a workload and run a prediction to build your permanent history.</p>
                 <button className={styles.secondaryBtn} onClick={() => setActiveTab('config')}>
                   Go to Configure
                 </button>
               </div>
             ) : (
               <div className={styles.historyList}>
-                {history.map(item => (
-                  <div key={item.id} className={styles.historyRow}>
-                    <div>
-                      <span className={styles.historyTitle}>{item.config.workloadType} · {item.config.modelCategory}</span>
-                      <span className={styles.historyMeta}>{item.timestamp} · {item.config.gpuCount}x {item.config.gpuModel} · {item.config.location}</span>
+                {history.map(item => {
+                  const wlType = item.workload_type || item.config?.workloadType || 'Workload'
+                  const modelCat = item.model_category || item.config?.modelCategory || ''
+                  const gCount = item.gpu_count || item.config?.gpuCount || 1
+                  const gModel = item.gpu_model || item.config?.gpuModel || 'GPU'
+                  const loc = item.location || item.config?.location || ''
+                  const toks = item.tokens || item.config?.tokens || 0
+                  const bSize = item.batch_size || item.config?.batchSize || 0
+                  const dateStr = item.created_at
+                    ? new Date(item.created_at).toLocaleString([], {
+                        month: 'short',
+                        day: 'numeric',
+                        hour: '2-digit',
+                        minute: '2-digit',
+                      })
+                    : 'Recent'
+
+                  const energyVal = (item.facility_energy ?? item.result?.facilityEnergy ?? 0).toFixed(3)
+                  const waterVal = (item.total_water ?? item.result?.totalWater ?? 0).toFixed(3)
+                  const carbonVal = (item.carbon_emissions ?? item.result?.carbonEmissions ?? 0).toFixed(3)
+
+                  return (
+                    <div
+                      key={item.id}
+                      className={styles.historyRow}
+                      onClick={() => handleRestorePrediction(item)}
+                      title="Click to restore this prediction's configuration and results"
+                    >
+                      <div>
+                        <span className={styles.historyTitle}>
+                          {wlType} {modelCat ? `· ${modelCat}` : ''}
+                        </span>
+                        <span className={styles.historyMeta}>
+                          {dateStr} · {gCount}x {gModel} · {loc} · {toks ? `${toks.toLocaleString()} tokens` : `batch ${bSize}`}
+                        </span>
+                      </div>
+                      <div className={styles.historyRight}>
+                        <div className={styles.historyVals}>
+                          <span style={{ color: '#F59E0B' }} title="Facility Energy">{energyVal} kWh</span>
+                          <span style={{ color: '#00E5CC' }} title="Total Water">{waterVal} L</span>
+                          <span style={{ color: '#10B981' }} title="Carbon Emissions">{carbonVal} kg CO₂</span>
+                        </div>
+                        <div className={styles.historyActions}>
+                          <button
+                            type="button"
+                            className={styles.historyRestoreBtn}
+                            onClick={(e) => {
+                              e.stopPropagation()
+                              handleRestorePrediction(item)
+                            }}
+                            title="Restore parameters and results"
+                          >
+                            <RotateCcw size={12} />
+                            <span>Restore</span>
+                          </button>
+                          {token && (
+                            <button
+                              type="button"
+                              className={styles.historyDeleteBtn}
+                              onClick={(e) => handleDeletePrediction(e, item.id)}
+                              title="Delete from history"
+                              disabled={deletingId === item.id}
+                            >
+                              <Trash2 size={13} />
+                            </button>
+                          )}
+                        </div>
+                      </div>
                     </div>
-                    <div className={styles.historyVals}>
-                      <span style={{ color: '#F59E0B' }}>{item.result.facilityEnergy.toFixed(2)} kWh</span>
-                      <span style={{ color: '#00E5CC' }}>{item.result.totalWater.toFixed(2)} L</span>
-                      <span style={{ color: '#10B981' }}>{item.result.carbonEmissions.toFixed(2)} kg CO₂</span>
-                    </div>
-                  </div>
-                ))}
+                  )
+                })}
               </div>
             )}
           </motion.div>

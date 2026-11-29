@@ -1,6 +1,7 @@
 import { Routes, Route, useLocation, Navigate } from 'react-router-dom'
 import { AnimatePresence } from 'framer-motion'
 import { AuthProvider, useAuth } from './context/AuthContext'
+import { ChatProvider } from './context/ChatContext'
 import LandingPage from './pages/LandingPage'
 import Dashboard from './pages/Dashboard'
 import AIChatbot from './pages/AIChatbot'
@@ -42,7 +43,9 @@ function MainApp() {
 function App() {
   return (
     <AuthProvider>
-      <MainApp />
+      <ChatProvider>
+        <MainApp />
+      </ChatProvider>
     </AuthProvider>
   )
 }
