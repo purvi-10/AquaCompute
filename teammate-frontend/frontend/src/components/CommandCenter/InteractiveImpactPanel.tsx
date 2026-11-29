@@ -5,7 +5,19 @@ import styles from './InteractiveImpactPanel.module.css'
 
 export type ImpactCategory = 'energy' | 'water' | 'carbon'
 
-export default function InteractiveImpactPanel() {
+interface InteractiveImpactPanelProps {
+  energyVal?: number
+  waterVal?: number
+  carbonVal?: number
+}
+
+function formatVal(n?: number, fallback: string = '', unit: string = ''): string {
+  if (n === undefined || n === null || n === 0) return fallback
+  const str = n >= 1000 ? Math.round(n).toLocaleString() : n >= 10 ? n.toFixed(1) : n.toFixed(2)
+  return `${str} ${unit}`.trim()
+}
+
+export default function InteractiveImpactPanel({ energyVal, waterVal, carbonVal }: InteractiveImpactPanelProps) {
   const [activeCategory, setActiveCategory] = useState<ImpactCategory>('energy')
 
   return (
@@ -30,21 +42,21 @@ export default function InteractiveImpactPanel() {
             onClick={() => setActiveCategory('energy')}
           >
             <Zap size={16} />
-            <span>Energy (2,847 kWh)</span>
+            <span>Energy ({formatVal(energyVal, '2,847 kWh', 'kWh')})</span>
           </button>
           <button
             className={`${styles.tabBtn} ${activeCategory === 'water' ? styles.activeWater : ''}`}
             onClick={() => setActiveCategory('water')}
           >
             <Droplets size={16} />
-            <span>Water (1,842 L)</span>
+            <span>Water ({formatVal(waterVal, '1,842 L', 'L')})</span>
           </button>
           <button
             className={`${styles.tabBtn} ${activeCategory === 'carbon' ? styles.activeCarbon : ''}`}
             onClick={() => setActiveCategory('carbon')}
           >
             <Cloud size={16} />
-            <span>Carbon (426 kg)</span>
+            <span>Carbon ({formatVal(carbonVal, '426 kg', 'kg')})</span>
           </button>
         </div>
       </div>

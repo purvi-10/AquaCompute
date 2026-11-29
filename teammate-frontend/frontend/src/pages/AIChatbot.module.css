@@ -463,7 +463,15 @@
   line-height: 1.65;
   color: rgba(255, 255, 255, 0.85);
 }
+.msgBody p { margin: 0 0 8px 0; }
+.msgBody p:last-child { margin-bottom: 0; }
 .msgBody strong { color: #F0F4FC; font-weight: 700; }
+.msgBody h3, .msgBody h4 { color: #00E5CC; margin: 12px 0 6px 0; font-family: 'JetBrains Mono', monospace; font-size: 14px; }
+.msgBody ul, .msgBody ol { margin: 6px 0 8px 20px; padding: 0; }
+.msgBody li { margin-bottom: 4px; }
+.msgBody table { width: 100%; border-collapse: collapse; margin: 8px 0; font-size: 13px; }
+.msgBody th, .msgBody td { padding: 6px 10px; border: 1px solid rgba(255, 255, 255, 0.1); text-align: left; }
+.msgBody th { background: rgba(0, 229, 204, 0.1); color: #00E5CC; }
 .msgBody code {
   background: rgba(0, 229, 204, 0.08);
   padding: 2px 6px;

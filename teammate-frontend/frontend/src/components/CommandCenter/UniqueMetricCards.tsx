@@ -9,6 +9,13 @@ interface MetricCardProps {
   predictionsVal: number
 }
 
+function formatDisplayVal(val: number): string {
+  if (val >= 1000) return Math.round(val).toLocaleString()
+  if (val >= 10) return val.toFixed(1)
+  if (val > 0) return val.toFixed(2)
+  return '0'
+}
+
 export default function UniqueMetricCards({
   energyVal,
   waterVal,
@@ -60,7 +67,7 @@ export default function UniqueMetricCards({
 
         <div className={styles.valueRow}>
           <span className={styles.cardValue} style={{ color: '#F59E0B' }}>
-            {energyVal.toLocaleString()}
+            {formatDisplayVal(energyVal)}
           </span>
           <span className={styles.cardUnit}>kWh</span>
         </div>
@@ -73,7 +80,7 @@ export default function UniqueMetricCards({
         </div>
 
         <div className={styles.contextRow}>
-          <span>IT Load: 82% (2,335 kWh)</span>
+          <span>IT Load: 82%</span>
           <span style={{ color: '#10B981' }}>PUE 1.18</span>
         </div>
       </motion.div>
@@ -109,7 +116,7 @@ export default function UniqueMetricCards({
 
         <div className={styles.valueRow}>
           <span className={styles.cardValue} style={{ color: '#00E5CC' }}>
-            {waterVal.toLocaleString()}
+            {formatDisplayVal(waterVal)}
           </span>
           <span className={styles.cardUnit}>Liters</span>
         </div>
@@ -160,7 +167,7 @@ export default function UniqueMetricCards({
 
         <div className={styles.valueRow}>
           <span className={styles.cardValue} style={{ color: '#10B981' }}>
-            {carbonVal.toLocaleString()}
+            {formatDisplayVal(carbonVal)}
           </span>
           <span className={styles.cardUnit}>kg CO₂</span>
         </div>
@@ -198,8 +205,8 @@ export default function UniqueMetricCards({
         </div>
 
         <div className={styles.valueRow}>
-          <span className={styles.cardValue} style={{ color: '#A78BFA' }}>
-            {predictionsVal.toLocaleString()}
+          <span className={styles.cardValue} style={{ color: '#8B5CF6' }}>
+            {formatDisplayVal(predictionsVal)}
           </span>
           <span className={styles.cardUnit}>Runs</span>
         </div>

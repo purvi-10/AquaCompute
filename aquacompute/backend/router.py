@@ -37,6 +37,16 @@ HARD_KEYWORDS = (
     "optimize",
     "algorithm",
     "derive",
+    "critic",
+    "critique",
+    "flaw",
+    "flaws",
+    "weakest",
+    "failure",
+    "tear apart",
+    "evaluate",
+    "review",
+    "assess",
 )
 
 QUESTION_MARK_THRESHOLD = 1

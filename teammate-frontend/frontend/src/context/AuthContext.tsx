@@ -1,4 +1,5 @@
 import React, { createContext, useContext, useEffect, useState, useCallback } from 'react'
+import { apiUrl } from '../config/api'
 
 export interface User {
   id?: number
@@ -92,7 +93,7 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
 
   const refreshOAuthConfig = useCallback(async (): Promise<OAuthConfig | null> => {
     try {
-      const res = await fetch('/api/auth/oauth/config')
+      const res = await fetch(apiUrl('/api/auth/oauth/config'))
       if (res.ok) {
         const data = await res.json()
         setOAuthConfig(data)
@@ -110,7 +111,7 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
 
   useEffect(() => {
     if (!token) return
-    fetch('/api/auth/me', {
+    fetch(apiUrl('/api/auth/me'), {
       headers: { Authorization: `Bearer ${token}` },
     })
       .then(async res => {
@@ -130,7 +131,7 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
   }, [token])
 
   const login = async (email: string, password: string) => {
-    const res = await fetch('/api/auth/login', {
+    const res = await fetch(apiUrl('/api/auth/login'), {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
       body: JSON.stringify({ email, password }),
@@ -143,7 +144,7 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
   }
 
   const register = async (name: string, email: string, password: string) => {
-    const res = await fetch('/api/auth/register', {
+    const res = await fetch(apiUrl('/api/auth/register'), {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
       body: JSON.stringify({ name, email, password }),
@@ -156,7 +157,7 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
   }
 
   const loginWithGoogleCode = async (code: string, redirectUri: string) => {
-    const res = await fetch('/api/auth/oauth/google', {
+    const res = await fetch(apiUrl('/api/auth/oauth/google'), {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
       body: JSON.stringify({ code, redirect_uri: redirectUri }),
@@ -169,7 +170,7 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
   }
 
   const loginWithGitHubCode = async (code: string, redirectUri: string) => {
-    const res = await fetch('/api/auth/oauth/github', {
+    const res = await fetch(apiUrl('/api/auth/oauth/github'), {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
       body: JSON.stringify({ code, redirect_uri: redirectUri }),
@@ -182,7 +183,7 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
   }
 
   const loginWithGoogleCredential = async (credential: string) => {
-    const res = await fetch('/api/auth/oauth/google', {
+    const res = await fetch(apiUrl('/api/auth/oauth/google'), {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
       body: JSON.stringify({ credential }),
@@ -198,7 +199,7 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
     provider: 'Google' | 'GitHub',
     profile?: { name?: string; email?: string; avatar_url?: string }
   ) => {
-    const endpoint = provider === 'Google' ? '/api/auth/oauth/google' : '/api/auth/oauth/github'
+    const endpoint = provider === 'Google' ? apiUrl('/api/auth/oauth/google') : apiUrl('/api/auth/oauth/github')
     const email = profile?.email || `${provider.toLowerCase()}user@aquacompute.dev`
     const name = profile?.name || `${provider} User`
     const avatar_url = profile?.avatar_url || ''
@@ -221,7 +222,7 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
     github_client_id?: string
     github_client_secret?: string
   }) => {
-    const res = await fetch('/api/auth/oauth/setup', {
+    const res = await fetch(apiUrl('/api/auth/oauth/setup'), {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
       body: JSON.stringify(config),
@@ -239,7 +240,7 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
     const currentToken = token
     clearSession()
     if (currentToken) {
-      fetch('/api/auth/logout', {
+      fetch(apiUrl('/api/auth/logout'), {
         method: 'POST',
         headers: { Authorization: `Bearer ${currentToken}` },
       }).catch(() => {})

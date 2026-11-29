@@ -1,4 +1,4 @@
-import { useState, useEffect, useRef } from 'react'
+import { useState, useEffect, useRef, useMemo } from 'react'
 import { useNavigate } from 'react-router-dom'
 import {
   Cpu, ArrowRight, Activity, Globe,
@@ -7,6 +7,7 @@ import {
 import { gsap } from 'gsap'
 import { ScrollTrigger } from 'gsap/ScrollTrigger'
 import { useAuth } from '../context/AuthContext'
+import { apiUrl } from '../config/api'
 import DashboardBackground from '../components/DashboardBackground/DashboardBackground'
 import CommandCenterGlobe from '../components/CommandCenter/CommandCenterGlobe'
 import UniqueMetricCards from '../components/CommandCenter/UniqueMetricCards'
@@ -14,31 +15,55 @@ import InteractiveImpactPanel from '../components/CommandCenter/InteractiveImpac
 import AnalyticsSection from '../components/CommandCenter/AnalyticsSection'
 import styles from './Dashboard.module.css'
 
+interface RecentInferenceItem {
+  id: number
+  workload: string
+  water: string
+  carbon: string
+  energy: string
+  time: string
+}
+
 // Register GSAP ScrollTrigger
 gsap.registerPlugin(ScrollTrigger)
 
-/* ── Animated counter hook ── */
-function useCounter(end: number, duration = 1800) {
-  const [val, setVal] = useState(0)
-  const ref = useRef<HTMLDivElement>(null)
-  const done = useRef(false)
+/* ── Animated value hook ── */
+function useAnimatedNumber(target: number, duration = 1200) {
+  const [val, setVal] = useState(target)
   useEffect(() => {
-    const obs = new IntersectionObserver(([e]) => {
-      if (e.isIntersecting && !done.current) {
-        done.current = true
-        const t0 = performance.now()
-        const tick = (now: number) => {
-          const p = Math.min((now - t0) / duration, 1)
-          setVal(Math.round((1 - Math.pow(1 - p, 3)) * end))
-          if (p < 1) requestAnimationFrame(tick)
-        }
-        requestAnimationFrame(tick)
-      }
-    }, { threshold: 0.3 })
-    if (ref.current) obs.observe(ref.current)
-    return () => obs.disconnect()
-  }, [end, duration])
-  return { val, ref }
+    if (target <= 0) {
+      setVal(0)
+      return
+    }
+    const t0 = performance.now()
+    const start = 0
+    let frameId: number
+    const tick = (now: number) => {
+      const p = Math.min((now - t0) / duration, 1)
+      const ease = 1 - Math.pow(1 - p, 3)
+      setVal(start + (target - start) * ease)
+      if (p < 1) frameId = requestAnimationFrame(tick)
+    }
+    frameId = requestAnimationFrame(tick)
+    return () => cancelAnimationFrame(frameId)
+  }, [target, duration])
+  return val
+}
+
+function formatTimeAgo(dateString: string): string {
+  try {
+    const date = new Date(dateString)
+    const now = new Date()
+    const diffSec = Math.floor((now.getTime() - date.getTime()) / 1000)
+    if (diffSec < 60) return 'just now'
+    const diffMin = Math.floor(diffSec / 60)
+    if (diffMin < 60) return `${diffMin}m ago`
+    const diffHr = Math.floor(diffMin / 60)
+    if (diffHr < 24) return `${diffHr}h ago`
+    return `${Math.floor(diffHr / 24)}d ago`
+  } catch {
+    return 'recent'
+  }
 }
 
 const regionRisk = [
@@ -92,10 +117,73 @@ export default function Dashboard() {
   const { isAuthenticated, user, logout } = useAuth()
   const dashboardRef = useRef<HTMLDivElement>(null)
 
-  const water = useCounter(1842)
-  const carbon = useCounter(426)
-  const energy = useCounter(2847)
-  const predictions = useCounter(156)
+  const [telemetry, setTelemetry] = useState<{
+    requests: number
+    energy_kwh: number
+    water_l: number
+    carbon_kg: number
+    runs: Array<{
+      id: number
+      prompt: string
+      tier: string
+      model_name: string
+      energy_kwh: number
+      water_l: number
+      carbon_g: number
+      created_at: string
+    }>
+  }>({
+    requests: 0,
+    energy_kwh: 0,
+    water_l: 0,
+    carbon_kg: 0,
+    runs: [],
+  })
+
+  useEffect(() => {
+    const fetchHistory = async () => {
+      try {
+        const res = await fetch(apiUrl('/history'))
+        if (res.ok) {
+          const data = await res.json()
+          if (data && data.totals) {
+            const kg = (data.totals.carbon_g || 0) / 1000.0
+            setTelemetry({
+              requests: data.totals.requests || 0,
+              energy_kwh: data.totals.energy_kwh || 0,
+              water_l: data.totals.water_l || 0,
+              carbon_kg: Math.round(kg * 100) / 100,
+              runs: data.runs || [],
+            })
+          }
+        }
+      } catch (err) {
+        console.warn('Telemetry fetch error', err)
+      }
+    }
+    fetchHistory()
+    const interval = setInterval(fetchHistory, 4000)
+    return () => clearInterval(interval)
+  }, [])
+
+  const energyVal = useAnimatedNumber(telemetry.energy_kwh)
+  const waterVal = useAnimatedNumber(telemetry.water_l)
+  const carbonVal = useAnimatedNumber(telemetry.carbon_kg)
+  const predictionsVal = useAnimatedNumber(telemetry.requests)
+
+  const recentList = useMemo<RecentInferenceItem[]>(() => {
+    if (telemetry.runs && telemetry.runs.length > 0) {
+      return telemetry.runs.slice(-5).reverse().map(r => ({
+        id: r.id,
+        workload: r.prompt.length > 42 ? r.prompt.slice(0, 42) + '...' : r.prompt,
+        water: `${r.water_l >= 1 ? r.water_l.toFixed(2) : r.water_l.toFixed(3)} L`,
+        carbon: `${r.carbon_g >= 1000 ? (r.carbon_g / 1000).toFixed(2) + ' kg' : r.carbon_g.toFixed(1) + ' g'}`,
+        energy: `${r.energy_kwh >= 1 ? r.energy_kwh.toFixed(2) : r.energy_kwh.toFixed(4)} kWh`,
+        time: formatTimeAgo(r.created_at),
+      }))
+    }
+    return recentPredictions
+  }, [telemetry.runs])
 
   // GSAP ScrollTrigger orchestration
   useEffect(() => {
@@ -234,16 +322,20 @@ export default function Dashboard() {
         {/* 4. Specialized Environmental Metric Cards */}
         <div className="gsap-metric-cards">
           <UniqueMetricCards
-            energyVal={energy.val}
-            waterVal={water.val}
-            carbonVal={carbon.val}
-            predictionsVal={predictions.val}
+            energyVal={energyVal}
+            waterVal={waterVal}
+            carbonVal={carbonVal}
+            predictionsVal={predictionsVal}
           />
         </div>
 
         {/* 5. Interactive Environmental Impact Panel (Energy / Water / Carbon Switcher) */}
         <div className="gsap-impact-panel">
-          <InteractiveImpactPanel />
+          <InteractiveImpactPanel
+            energyVal={telemetry.energy_kwh}
+            waterVal={telemetry.water_l}
+            carbonVal={telemetry.carbon_kg}
+          />
         </div>
 
         {/* 6. Upgraded Analytics Section with Time-Range Filters & Interactive Donut */}
@@ -313,7 +405,7 @@ export default function Dashboard() {
               <span className={styles.tableSourceBadge}>Telemetry Feed</span>
             </div>
             <div className={styles.predList}>
-              {recentPredictions.map(p => (
+              {recentList.map((p: RecentInferenceItem) => (
                 <div key={p.id} className={styles.predItem}>
                   <div className={styles.predLeft}>
                     <p className={styles.predWorkload}>{p.workload}</p>

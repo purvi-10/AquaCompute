@@ -1,5 +1,7 @@
 import { useState, useRef, useEffect, useCallback } from 'react'
 import { motion, AnimatePresence } from 'framer-motion'
+import ReactMarkdown from 'react-markdown'
+import rehypeSanitize from 'rehype-sanitize'
 import {
   Send, Bot, User, Sparkles, Droplets,
   RotateCcw, Copy, ThumbsUp, Plus, MessageSquare,
@@ -7,6 +9,7 @@ import {
   Trash2
 } from 'lucide-react'
 import { useAuth } from '../context/AuthContext'
+import { apiUrl } from '../config/api'
 import DashboardBackground from '../components/DashboardBackground/DashboardBackground'
 import styles from './AIChatbot.module.css'
 
@@ -146,7 +149,7 @@ export default function AIChatbot() {
 
   const fetchThreads = useCallback(async () => {
     try {
-      const res = await fetch('/api/chat/threads', {
+      const res = await fetch(apiUrl('/api/chat/threads'), {
         headers: token ? { Authorization: `Bearer ${token}` } : {},
       })
       if (res.ok) {
@@ -178,7 +181,7 @@ export default function AIChatbot() {
     setActiveThreadId(threadId)
     setLoadingThread(true)
     try {
-      const res = await fetch(`/api/chat/threads/${threadId}`)
+      const res = await fetch(apiUrl(`/api/chat/threads/${threadId}`))
       if (res.ok) {
         const data = await res.json()
         if (data.messages && data.messages.length > 0) {
@@ -205,7 +208,7 @@ export default function AIChatbot() {
   const handleDeleteThread = async (e: React.MouseEvent, threadId: string) => {
     e.stopPropagation()
     try {
-      await fetch(`/api/chat/threads/${threadId}`, { method: 'DELETE' })
+      await fetch(apiUrl(`/api/chat/threads/${threadId}`), { method: 'DELETE' })
       setThreads(prev => prev.filter(t => t.id !== threadId))
       if (activeThreadId === threadId) {
         handleNewChat()
@@ -252,7 +255,7 @@ export default function AIChatbot() {
     const minDelay = new Promise<void>(resolve => setTimeout(resolve, 2000))
 
     try {
-      const fetchPromise = fetch('/chat', {
+      const fetchPromise = fetch(apiUrl('/chat'), {
         method: 'POST',
         headers: {
           'Content-Type': 'application/json',
@@ -334,26 +337,6 @@ export default function AIChatbot() {
     }
   }
 
-  const renderMarkdown = (text: string) => {
-    return text.split('\n').map((line, i) => {
-      let rendered = line.replace(/\*\*(.*?)\*\*/g, '<strong>$1</strong>')
-      rendered = rendered.replace(/`([^`]+)`/g, '<code>$1</code>')
-      if (rendered.startsWith('### ')) rendered = `<h4>${rendered.slice(4)}</h4>`
-      else if (rendered.startsWith('## ')) rendered = `<h3>${rendered.slice(3)}</h3>`
-      if (rendered.startsWith('- ')) rendered = `<li>${rendered.slice(2)}</li>`
-      if (/^\d+\.\s/.test(rendered)) rendered = `<li>${rendered.replace(/^\d+\.\s/, '')}</li>`
-      if (rendered.startsWith('|') && !rendered.includes('---')) {
-        const cells = rendered.split('|').filter(c => c.trim())
-        const isHeader = i < text.split('\n').length - 1 &&
-          text.split('\n')[i + 1]?.includes('---')
-        const tag = isHeader ? 'th' : 'td'
-        rendered = `<tr>${cells.map(c => `<${tag}>${c.trim()}</${tag}>`).join('')}</tr>`
-      }
-      if (rendered.includes('---') && rendered.startsWith('|')) return null
-      if (rendered === '') return <br key={i} />
-      return <div key={i} dangerouslySetInnerHTML={{ __html: rendered }} />
-    })
-  }
 
   const showWelcomeCard = messages.length === 1
 
@@ -533,7 +516,11 @@ export default function AIChatbot() {
                         </div>
                       )}
 
-                      <div className={styles.msgBody}>{renderMarkdown(msg.content)}</div>
+                      <div className={styles.msgBody}>
+                        <ReactMarkdown rehypePlugins={[rehypeSanitize]}>
+                          {msg.content}
+                        </ReactMarkdown>
+                      </div>
 
                       {msg.footprint && (
                         <div className={styles.footprintRow}>
