@@ -9,7 +9,11 @@ from fastapi.staticfiles import StaticFiles
 import httpx
 from pydantic import BaseModel
 
-load_dotenv()
+_aquacompute_env = Path(__file__).resolve().parents[1] / ".env"
+_backend_env = Path(__file__).resolve().parent / ".env"
+RUNTIME_ENV_PATH = _aquacompute_env if _aquacompute_env.exists() else _backend_env
+if RUNTIME_ENV_PATH.exists():
+    load_dotenv(RUNTIME_ENV_PATH, override=True)
 
 import db
 import engine
@@ -147,11 +151,13 @@ def auth_login(req: LoginRequest, request: Request) -> dict:
 def auth_oauth_config() -> dict:
     """Return public OAuth configuration flags and client IDs."""
     g_id = os.getenv("GOOGLE_CLIENT_ID", "").strip()
+    g_secret = os.getenv("GOOGLE_CLIENT_SECRET", "").strip()
     gh_id = os.getenv("GITHUB_CLIENT_ID", "").strip()
+    g_enabled = bool(g_id and g_secret)
     return {
         "google": {
-            "enabled": bool(g_id),
-            "client_id": g_id,
+            "enabled": g_enabled,
+            "client_id": g_id if g_enabled else "",
         },
         "github": {
             "enabled": bool(gh_id),
@@ -173,7 +179,7 @@ def auth_oauth_setup(
         if val and ("\n" in val or "\r" in val):
             raise HTTPException(status_code=400, detail="Invalid character in OAuth credentials.")
 
-    env_path = Path(__file__).resolve().parent / ".env"
+    env_path = Path(os.getenv("OAUTH_ENV_PATH") or str(RUNTIME_ENV_PATH))
     lines = []
     if env_path.exists():
         lines = env_path.read_text(encoding="utf-8").splitlines()
@@ -206,7 +212,11 @@ def auth_oauth_setup(
         if k not in written_keys:
             new_lines.append(f"{k}={v}")
 
-    env_path.write_text("\n".join(new_lines) + "\n", encoding="utf-8")
+    try:
+        env_path.write_text("\n".join(new_lines) + "\n", encoding="utf-8")
+    except OSError:
+        # Read-only deployment filesystems rely on platform environment variables
+        pass
     return {"status": "ok", "config": auth_oauth_config()}
 
 
@@ -255,8 +265,11 @@ def auth_oauth_google(req: GoogleOAuthRequest, request: Request) -> dict:
     elif req.code:
         client_id = os.getenv("GOOGLE_CLIENT_ID", "").strip()
         client_secret = os.getenv("GOOGLE_CLIENT_SECRET", "").strip()
-        if not client_id:
-            raise HTTPException(status_code=400, detail="GOOGLE_CLIENT_ID not configured on server.")
+        if not client_id or not client_secret:
+            raise HTTPException(
+                status_code=400,
+                detail="Google OAuth configuration is invalid. Verify the Web application Client ID and Client Secret in the backend environment.",
+            )
 
         redirect_uri = req.redirect_uri or "http://localhost:5173/login"
         try:
@@ -273,7 +286,14 @@ def auth_oauth_google(req: GoogleOAuthRequest, request: Request) -> dict:
                 )
                 token_data = token_res.json()
                 if token_res.status_code != 200:
-                    error_msg = token_data.get("error_description") or token_data.get("error") or "Google code exchange failed."
+                    err_code = str(token_data.get("error") or "").lower()
+                    raw_desc = str(token_data.get("error_description") or "")
+                    if err_code == "invalid_client" or "secret" in raw_desc.lower():
+                        raise HTTPException(
+                            status_code=400,
+                            detail="Google OAuth configuration is invalid. Verify the Web application Client ID and Client Secret in the backend environment.",
+                        )
+                    error_msg = raw_desc or token_data.get("error") or "Google code exchange failed."
                     raise HTTPException(status_code=400, detail=error_msg)
 
                 access_token = token_data.get("access_token")
@@ -445,27 +465,14 @@ def chat(
     if not req.prompt or not req.prompt.strip():
         raise HTTPException(status_code=422, detail="Prompt cannot be empty.")
 
-    # Resolve or create conversation thread with strict ownership checks
+    # Validate existing conversation ownership before invoking LLM so failed LLM calls leave no orphan threads
     thread_id = req.conversation_id
+    existing_thread = None
     if thread_id:
         existing_thread = db.get_chat_thread(thread_id)
-        if existing_thread:
-            if existing_thread.get("user_id") is not None:
-                if not user or existing_thread["user_id"] != user["id"]:
-                    raise HTTPException(status_code=403, detail="Forbidden: You do not own this conversation.")
-        else:
-            raw_prompt = req.prompt.strip()
-            title = (raw_prompt[:50] + "...") if len(raw_prompt) > 50 else raw_prompt
-            thread = db.create_chat_thread(title=title, user_id=user_id, thread_id=thread_id)
-            thread_id = thread["id"]
-    else:
-        raw_prompt = req.prompt.strip()
-        title = (raw_prompt[:50] + "...") if len(raw_prompt) > 50 else raw_prompt
-        thread = db.create_chat_thread(title=title, user_id=user_id)
-        thread_id = thread["id"]
-
-    # Save user message to thread
-    db.save_chat_message(thread_id, "user", req.prompt)
+        if existing_thread and existing_thread.get("user_id") is not None:
+            if not user or existing_thread["user_id"] != user["id"]:
+                raise HTTPException(status_code=403, detail="Forbidden: You do not own this conversation.")
 
     routing = route(req.prompt)
     tier = routing["tier"]
@@ -476,6 +483,15 @@ def chat(
         answer = llm.ask(req.prompt, model_info["id"], max_tokens=max_tokens)
     except Exception as exc:
         raise HTTPException(status_code=502, detail=f"LLM call failed: {exc}") from exc
+
+    if not existing_thread:
+        raw_prompt = req.prompt.strip()
+        title = (raw_prompt[:50] + "...") if len(raw_prompt) > 50 else raw_prompt
+        thread = db.create_chat_thread(title=title, user_id=user_id, thread_id=thread_id)
+        thread_id = thread["id"]
+
+    # Save user message to thread
+    db.save_chat_message(thread_id, "user", req.prompt)
 
     in_tokens = answer["input_tokens"]
     out_tokens = answer["output_tokens"]

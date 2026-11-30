@@ -6,6 +6,7 @@ import {
   Sparkles, TrendingDown, Check, Play, History
 } from 'lucide-react'
 import DashboardBackground from '../components/DashboardBackground/DashboardBackground'
+import { useAuth } from '../context/AuthContext'
 import { apiUrl } from '../config/api'
 import {
   BarChart, Bar, XAxis, YAxis, CartesianGrid, Tooltip,
@@ -281,6 +282,7 @@ function NumberField({ value, onChange, label, min, max, step = 1, unit, minLabe
 
 /* ── Main Component ── */
 export default function PredictionEngine() {
+  const { token } = useAuth()
   const [config, setConfig] = useState<WorkloadConfig>({
     workloadType: 'LLM Inference',
     modelCategory: 'GPT-4 class',
@@ -317,7 +319,10 @@ export default function PredictionEngine() {
     try {
       const res = await fetch(apiUrl('/api/predict'), {
         method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
+        headers: {
+          'Content-Type': 'application/json',
+          ...(token ? { Authorization: `Bearer ${token}` } : {}),
+        },
         body: JSON.stringify(config),
       })
       let r: PredictionResult

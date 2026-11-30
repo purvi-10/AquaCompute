@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react'
+import { useEffect, useRef, useState } from 'react'
 import { Link, useNavigate, useSearchParams } from 'react-router-dom'
 import { motion, AnimatePresence } from 'framer-motion'
 import {
@@ -8,18 +8,6 @@ import {
 import { useAuth } from '../context/AuthContext'
 import DashboardBackground from '../components/DashboardBackground/DashboardBackground'
 import styles from './LoginPage.module.css'
-
-interface MockAccount {
-  name: string
-  email: string
-  avatarText: string
-  avatarColor: string
-}
-
-const DEFAULT_GOOGLE_ACCOUNTS: MockAccount[] = [
-  { name: 'Kaushik', email: 'kaushik@gmail.com', avatarText: 'K', avatarColor: '#4285F4' },
-  { name: 'Work Account', email: 'kaushik@aquacompute.dev', avatarText: 'A', avatarColor: '#00E5CC' },
-]
 
 export default function LoginPage() {
   const navigate = useNavigate()
@@ -46,12 +34,10 @@ export default function LoginPage() {
 
   // OAuth In-Flight state
   const [oauthExchanging, setOauthExchanging] = useState<string | null>(null)
+  const exchangedCodeRef = useRef<string | null>(null)
 
   // Account Chooser Dialog state
-  const [activeChooser, setActiveChooser] = useState<'Google' | 'GitHub' | null>(null)
-  const [customEmailMode, setCustomEmailMode] = useState(false)
-  const [customEmail, setCustomEmail] = useState('')
-  const [customName, setCustomName] = useState('')
+  const [activeChooser, setActiveChooser] = useState<'GitHub' | null>(null)
   const [signingInAs, setSigningInAs] = useState<string | null>(null)
 
   const redirectUri = typeof window !== 'undefined' ? `${window.location.origin}/login` : 'http://localhost:5173/login'
@@ -70,6 +56,8 @@ export default function LoginPage() {
     }
 
     if (code) {
+      if (exchangedCodeRef.current === code) return
+      exchangedCodeRef.current = code
       const isGitHub = state === 'github' || (!state && !searchParams.get('scope')?.includes('google'))
       const providerName = isGitHub ? 'GitHub' : 'Google'
       setOauthExchanging(providerName)
@@ -123,12 +111,8 @@ export default function LoginPage() {
 
   const handleOAuthClick = (provider: 'Google' | 'GitHub') => {
     setError(null)
-    const isGoogle = provider === 'Google'
-    const isConfigured = isGoogle ? oauthConfig?.google?.enabled : oauthConfig?.github?.enabled
-
-    if (isConfigured) {
-      // Live Google/GitHub OAuth App Redirect
-      if (isGoogle && oauthConfig?.google?.client_id) {
+    if (provider === 'Google') {
+      if (oauthConfig?.google?.enabled && oauthConfig?.google?.client_id) {
         const authUrl = `https://accounts.google.com/o/oauth2/v2/auth?client_id=${encodeURIComponent(
           oauthConfig.google.client_id
         )}&redirect_uri=${encodeURIComponent(
@@ -137,7 +121,17 @@ export default function LoginPage() {
           'openid email profile'
         )}&access_type=offline&prompt=select_account&state=google`
         window.location.href = authUrl
-      } else if (!isGoogle && oauthConfig?.github?.client_id) {
+      } else {
+        setError('Google sign-in is not configured on the server (missing GOOGLE_CLIENT_ID).')
+      }
+      return
+    }
+
+    const isConfigured = oauthConfig?.github?.enabled
+
+    if (isConfigured) {
+      // Live GitHub OAuth App Redirect
+      if (oauthConfig?.github?.client_id) {
         const authUrl = `https://github.com/login/oauth/authorize?client_id=${encodeURIComponent(
           oauthConfig.github.client_id
         )}&redirect_uri=${encodeURIComponent(
@@ -152,10 +146,7 @@ export default function LoginPage() {
         return
       }
       // Open the development Account Chooser dialog
-      setActiveChooser(provider)
-      setCustomEmailMode(false)
-      setCustomEmail('')
-      setCustomName('')
+      setActiveChooser('GitHub')
       setSigningInAs(null)
     }
   }
@@ -165,13 +156,10 @@ export default function LoginPage() {
     setError(null)
     setSigningInAs(accountEmail)
     try {
-      const isGoogle = activeChooser === 'Google'
       await socialLoginDirect(activeChooser, {
         name: accountName,
         email: accountEmail,
-        avatar_url: isGoogle
-          ? `https://api.dicebear.com/7.x/initials/svg?seed=${encodeURIComponent(accountName)}&backgroundColor=4285f4`
-          : 'https://avatars.githubusercontent.com/u/583231?v=4',
+        avatar_url: 'https://avatars.githubusercontent.com/u/583231?v=4',
       })
       setActiveChooser(null)
       navigate('/dashboard')
@@ -451,117 +439,8 @@ export default function LoginPage() {
         </div>
       </motion.div>
 
-      {/* ── Google "Choose an account" Dialog ── */}
+      {/* ── GitHub "Authorize AquaCompute" Dialog ── */}
       <AnimatePresence>
-        {activeChooser === 'Google' && (
-          <div className={styles.modalBackdrop} onClick={() => setActiveChooser(null)}>
-            <motion.div
-              className={styles.googleModalCard}
-              onClick={e => e.stopPropagation()}
-              initial={{ opacity: 0, scale: 0.92, y: 15 }}
-              animate={{ opacity: 1, scale: 1, y: 0 }}
-              exit={{ opacity: 0, scale: 0.92, y: 15 }}
-              transition={{ duration: 0.2 }}
-            >
-              <div className={styles.googleHeader}>
-                <button
-                  className={styles.googleHeaderClose}
-                  onClick={() => setActiveChooser(null)}
-                  type="button"
-                >
-                  <X size={18} />
-                </button>
-                <div className={styles.googleIconLarge}>
-                  <svg width="28" height="28" viewBox="0 0 48 48">
-                    <path fill="#EA4335" d="M24 9.5c3.54 0 6.71 1.22 9.21 3.6l6.85-6.85C35.9 2.38 30.47 0 24 0 14.62 0 6.51 5.38 2.56 13.22l7.98 6.19C12.43 13.72 17.74 9.5 24 9.5z"/>
-                    <path fill="#4285F4" d="M46.98 24.55c0-1.57-.15-3.09-.38-4.55H24v9.02h12.94c-.58 2.96-2.26 5.48-4.78 7.18l7.73 6c4.51-4.18 7.09-10.36 7.09-17.65z"/>
-                    <path fill="#FBBC05" d="M10.53 28.59c-.48-1.45-.76-2.99-.76-4.59s.27-3.14.76-4.59l-7.98-6.19C.92 16.46 0 20.12 0 24c0 3.88.92 7.54 2.56 10.78l7.97-6.19z"/>
-                    <path fill="#34A853" d="M24 48c6.48 0 11.93-2.13 15.89-5.81l-7.73-6c-2.15 1.45-4.92 2.3-8.16 2.3-6.26 0-11.57-4.22-13.47-9.91l-7.98 6.19C6.51 42.62 14.62 48 24 48z"/>
-                  </svg>
-                </div>
-                <h3 className={styles.googleTitle}>Choose an account</h3>
-                <p className={styles.googleSubtitle}>to continue to <strong>AquaCompute</strong></p>
-              </div>
-
-              <div className={styles.googleAccountsList}>
-                {DEFAULT_GOOGLE_ACCOUNTS.map(acc => (
-                  <button
-                    key={acc.email}
-                    className={styles.googleAccountItem}
-                    onClick={() => handleSelectAccount(acc.name, acc.email)}
-                    disabled={Boolean(signingInAs)}
-                    type="button"
-                  >
-                    <div
-                      className={styles.googleAvatar}
-                      style={{ background: acc.avatarColor }}
-                    >
-                      {acc.avatarText}
-                    </div>
-                    <div className={styles.googleAccountInfo}>
-                      <span className={styles.googleAccountName}>{acc.name}</span>
-                      <span className={styles.googleAccountEmail}>{acc.email}</span>
-                    </div>
-                    {signingInAs === acc.email && (
-                      <div className={styles.spinner} style={{ width: 16, height: 16, borderColor: '#8AB4F8', borderTopColor: 'transparent' }} />
-                    )}
-                  </button>
-                ))}
-
-                {!customEmailMode ? (
-                  <button
-                    type="button"
-                    className={styles.googleUseAnotherBtn}
-                    onClick={() => setCustomEmailMode(true)}
-                  >
-                    <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
-                      <path d="M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2"/>
-                      <circle cx="12" cy="7" r="4"/>
-                    </svg>
-                    <span>Use another account</span>
-                  </button>
-                ) : (
-                  <div className={styles.googleCustomEmailForm}>
-                    <input
-                      type="email"
-                      className={styles.googleCustomInput}
-                      placeholder="Email or phone"
-                      value={customEmail}
-                      onChange={e => setCustomEmail(e.target.value)}
-                      autoFocus
-                    />
-                    <input
-                      type="text"
-                      className={styles.googleCustomInput}
-                      placeholder="Your Name (optional)"
-                      value={customName}
-                      onChange={e => setCustomName(e.target.value)}
-                    />
-                    <button
-                      type="button"
-                      className={styles.googleNextBtn}
-                      disabled={!customEmail.trim() || Boolean(signingInAs)}
-                      onClick={() =>
-                        handleSelectAccount(
-                          customName.trim() || customEmail.split('@')[0],
-                          customEmail.trim()
-                        )
-                      }
-                    >
-                      {signingInAs ? 'Signing in...' : 'Next'}
-                    </button>
-                  </div>
-                )}
-              </div>
-
-              <div className={styles.googleFooter}>
-                To continue, Google will share your name, email address, language preference, and profile picture with AquaCompute.
-              </div>
-            </motion.div>
-          </div>
-        )}
-
-        {/* ── GitHub "Authorize AquaCompute" Dialog ── */}
         {activeChooser === 'GitHub' && (
           <div className={styles.modalBackdrop} onClick={() => setActiveChooser(null)}>
             <motion.div

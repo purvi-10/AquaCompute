@@ -144,17 +144,27 @@ export default function AIChatbot() {
   const [threads, setThreads] = useState<ChatThread[]>([])
   const [activeThreadId, setActiveThreadId] = useState<string | null>(null)
   const [loadingThread, setLoadingThread] = useState(false)
+  const [threadError, setThreadError] = useState<string | null>(null)
   const chatEndRef = useRef<HTMLDivElement>(null)
   const inputRef = useRef<HTMLTextAreaElement>(null)
 
   const fetchThreads = useCallback(async () => {
+    if (!token) {
+      setThreads([])
+      return
+    }
     try {
       const res = await fetch(apiUrl('/api/chat/threads'), {
-        headers: token ? { Authorization: `Bearer ${token}` } : {},
+        headers: { Authorization: `Bearer ${token}` },
       })
       if (res.ok) {
         const data = await res.json()
         setThreads(data.threads || [])
+      } else if (res.status === 401) {
+        setThreads([])
+        setThreadError('Session expired or invalid. Please log in again.')
+      } else {
+        setThreadError(`Could not load conversations (${res.status}).`)
       }
     } catch {
       // offline / starting
@@ -171,35 +181,47 @@ export default function AIChatbot() {
 
   const handleNewChat = () => {
     setActiveThreadId(null)
+    setThreadError(null)
     setMessages([createWelcomeMessage()])
     setInput('')
     inputRef.current?.focus()
   }
 
   const handleSelectThread = async (threadId: string) => {
-    if (threadId === activeThreadId || isTyping) return
-    setActiveThreadId(threadId)
+    if (threadId === activeThreadId || isTyping || loadingThread) return
+    if (!token) {
+      setThreadError('Log in to save your conversations.')
+      return
+    }
+    setThreadError(null)
     setLoadingThread(true)
     try {
-      const res = await fetch(apiUrl(`/api/chat/threads/${threadId}`))
-      if (res.ok) {
-        const data = await res.json()
-        if (data.messages && data.messages.length > 0) {
-          const loadedMsgs: Message[] = data.messages.map((m: any) => ({
-            id: m.id.toString(),
-            role: m.role,
-            content: m.content,
-            timestamp: new Date(m.created_at),
-            routing: m.routing,
-            footprint: m.footprint,
-          }))
-          setMessages(loadedMsgs)
-          return
-        }
+      const res = await fetch(apiUrl(`/api/chat/threads/${threadId}`), {
+        headers: { Authorization: `Bearer ${token}` },
+      })
+      if (!res.ok) {
+        const errData = await res.json().catch(() => ({}))
+        setThreadError(errData.detail || `Could not load conversation (${res.status}).`)
+        return
       }
-      setMessages([createWelcomeMessage()])
+      const data = await res.json()
+      setActiveThreadId(threadId)
+      if (data.messages && data.messages.length > 0) {
+        const loadedMsgs: Message[] = data.messages.map((m: any) => ({
+          id: m.id.toString(),
+          role: m.role,
+          content: m.content,
+          timestamp: new Date(m.created_at),
+          routing: m.routing,
+          footprint: m.footprint,
+        }))
+        setMessages(loadedMsgs)
+      } else {
+        setMessages([createWelcomeMessage()])
+      }
     } catch (err) {
       console.error('Failed to load thread messages', err)
+      setThreadError('Failed to load conversation.')
     } finally {
       setLoadingThread(false)
     }
@@ -207,14 +229,25 @@ export default function AIChatbot() {
 
   const handleDeleteThread = async (e: React.MouseEvent, threadId: string) => {
     e.stopPropagation()
+    if (!token) return
+    setThreadError(null)
     try {
-      await fetch(apiUrl(`/api/chat/threads/${threadId}`), { method: 'DELETE' })
+      const res = await fetch(apiUrl(`/api/chat/threads/${threadId}`), {
+        method: 'DELETE',
+        headers: { Authorization: `Bearer ${token}` },
+      })
+      if (!res.ok) {
+        const errData = await res.json().catch(() => ({}))
+        setThreadError(errData.detail || `Could not delete conversation (${res.status}).`)
+        return
+      }
       setThreads(prev => prev.filter(t => t.id !== threadId))
       if (activeThreadId === threadId) {
         handleNewChat()
       }
     } catch (err) {
       console.error('Failed to delete thread', err)
+      setThreadError('Failed to delete conversation.')
     }
   }
 
@@ -230,7 +263,8 @@ export default function AIChatbot() {
   }, [])
 
   const sendQuery = async (queryText: string) => {
-    if (!queryText.trim() || isTyping) return
+    if (!queryText.trim() || isTyping || loadingThread) return
+    setThreadError(null)
     const text = queryText.trim()
     const userMsg: Message = {
       id: Date.now().toString(),
@@ -267,7 +301,10 @@ export default function AIChatbot() {
           conversation_id: activeThreadId,
         }),
       }).then(async res => {
-        if (!res.ok) throw new Error(`HTTP ${res.status}`)
+        if (!res.ok) {
+          const errData = await res.json().catch(() => ({}))
+          throw new Error(errData.detail || `HTTP ${res.status}`)
+        }
         return res.json()
       })
 
@@ -309,8 +346,11 @@ export default function AIChatbot() {
       if (data.footprint?.water_l) {
         setSessionWater(prev => Math.round((prev + data.footprint.water_l) * 100) / 100)
       }
-    } catch {
+    } catch (err) {
       await minDelay
+      if (token) {
+        setThreadError(err instanceof Error ? err.message : 'Message could not be saved to server.')
+      }
       const fallback = getResponse(text)
       setMessages(prev => [...prev, {
         id: (Date.now() + 1).toString(),
@@ -338,7 +378,7 @@ export default function AIChatbot() {
   }
 
 
-  const showWelcomeCard = messages.length === 1
+  const showWelcomeCard = messages.length === 1 && messages[0]?.id === '0'
 
   return (
     <div className={styles.page}>
@@ -366,7 +406,16 @@ export default function AIChatbot() {
                 Loading conversation...
               </div>
             )}
-            {threads.length === 0 && !loadingThread ? (
+            {threadError && (
+              <div role="alert" style={{ padding: '6px 10px', fontSize: '11px', color: '#F87171' }}>
+                {threadError}
+              </div>
+            )}
+            {!token ? (
+              <div style={{ padding: '6px 10px', fontSize: '11px', color: 'rgba(255, 255, 255, 0.45)', fontStyle: 'italic' }}>
+                Log in to save your conversations.
+              </div>
+            ) : threads.length === 0 && !loadingThread ? (
               <div style={{ padding: '6px 10px', fontSize: '11px', color: 'rgba(255, 255, 255, 0.35)', fontStyle: 'italic' }}>
                 No saved conversations yet
               </div>

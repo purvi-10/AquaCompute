@@ -1,3 +1,4 @@
+import os
 import pytest
 from fastapi.testclient import TestClient
 
@@ -13,6 +14,12 @@ def setup_test_db(tmp_path, monkeypatch):
     rate_limiter.limiter.reset()
     db_file = tmp_path / "test_security_aquacompute.db"
     monkeypatch.setenv("DB_PATH", str(db_file))
+    monkeypatch.setenv("OAUTH_ENV_PATH", str(tmp_path / "test_oauth.env"))
+    for key in ("GOOGLE_CLIENT_ID", "GOOGLE_CLIENT_SECRET", "GITHUB_CLIENT_ID", "GITHUB_CLIENT_SECRET"):
+        if key in os.environ:
+            monkeypatch.setenv(key, os.environ[key])
+        else:
+            monkeypatch.delenv(key, raising=False)
     monkeypatch.delenv("ALLOW_MOCK_AUTH", raising=False)
     db.init_db()
     yield

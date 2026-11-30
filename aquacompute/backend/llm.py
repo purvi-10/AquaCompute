@@ -4,9 +4,12 @@ from pathlib import Path
 from dotenv import load_dotenv
 from openai import OpenAI
 
-# Load .env from backend folder or current working directory
-load_dotenv(Path(__file__).resolve().parent / ".env")
-load_dotenv()
+# Load runtime .env consistently (aquacompute/.env preferred, fallback to backend/.env)
+_aquacompute_env = Path(__file__).resolve().parents[1] / ".env"
+_backend_env = Path(__file__).resolve().parent / ".env"
+_runtime_env = _aquacompute_env if _aquacompute_env.exists() else _backend_env
+if _runtime_env.exists():
+    load_dotenv(_runtime_env, override=False)
 
 # Tier to model mapping constants (matched to models available on this Groq account)
 TIER_MODELS = {
@@ -32,8 +35,10 @@ GROQ_BASE_URL = "https://api.groq.com/openai/v1"
 
 def ask(prompt: str, model_id: str, max_tokens: int = 320) -> dict:
     """Send a prompt to Groq via the OpenAI SDK and return the cleaned reply and token usage."""
-    api_key = os.getenv("GROQ_API_KEY")
-    client = OpenAI(base_url=GROQ_BASE_URL, api_key=api_key or "missing", timeout=30.0)
+    api_key = (os.getenv("GROQ_API_KEY") or "").strip()
+    if not api_key:
+        raise RuntimeError("GROQ_API_KEY is not configured on the server.")
+    client = OpenAI(base_url=GROQ_BASE_URL, api_key=api_key, timeout=30.0)
     try:
         response = client.chat.completions.create(
             model=model_id,

@@ -156,7 +156,7 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
     persistSession(data.token, data.user)
   }
 
-  const loginWithGoogleCode = async (code: string, redirectUri: string) => {
+  const loginWithGoogleCode = useCallback(async (code: string, redirectUri: string) => {
     const res = await fetch(apiUrl('/api/auth/oauth/google'), {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
@@ -167,9 +167,9 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
       throw new Error(data.detail || 'Google authentication failed.')
     }
     persistSession(data.token, data.user)
-  }
+  }, [])
 
-  const loginWithGitHubCode = async (code: string, redirectUri: string) => {
+  const loginWithGitHubCode = useCallback(async (code: string, redirectUri: string) => {
     const res = await fetch(apiUrl('/api/auth/oauth/github'), {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
@@ -180,7 +180,7 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
       throw new Error(data.detail || 'GitHub authentication failed.')
     }
     persistSession(data.token, data.user)
-  }
+  }, [])
 
   const loginWithGoogleCredential = async (credential: string) => {
     const res = await fetch(apiUrl('/api/auth/oauth/google'), {
